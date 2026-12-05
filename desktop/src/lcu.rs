@@ -1,0 +1,552 @@
+use std::path::PathBuf;
+use base64::{engine::general_purpose::STANDARD, Engine as _};
+use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION};
+use serde_json::{json, Value};
+
+use crate::protocol::{
+    queue_name_from_id, AppMode, AppState, ChampSelectAction, ChampSelectBans, ChampSelectPlayer,
+    ChampSelectState, ClientCommand, FriendInfo, GamePhase, LobbyMember, LobbyState,
+    MatchmakingState, ReadyCheckState, RunePage, SummonerInfo,
+};
+
+#[derive(Debug, Clone)]
+pub struct LcuCredentials {
+    pub port: u16,
+    pub password: String,
+    pub protocol: String,
+}
+
+#[derive(Clone)]
+pub struct LcuClient {
+    creds: LcuCredentials,
+    http: reqwest::Client,
+}
+
+impl LcuClient {
+    pub fn discover() -> Option<Self> {
+        let creds = find_lockfile()?;
+        let mut headers = HeaderMap::new();
+        let auth = STANDARD.encode(format!("riot:{}", creds.password));
+        headers.insert(
+            AUTHORIZATION,
+            HeaderValue::from_str(&format!("Basic {auth}")).ok()?,
+        );
+
+        let http = reqwest::Client::builder()
+            .danger_accept_invalid_certs(true)
+            .default_headers(headers)
+            .timeout(std::time::Duration::from_secs(3))
+            .build()
+            .ok()?;
+
+        Some(Self { creds, http })
+    }
+
+    fn url(&self, path: &str) -> String {
+        format!("{}://127.0.0.1:{}{}", self.creds.protocol, self.creds.port, path)
+    }
+
+    async fn get_json(&self, path: &str) -> Option<Value> {
+        let resp = self.http.get(self.url(path)).send().await.ok()?;
+        if !resp.status().is_success() {
+            return None;
+        }
+        resp.json::<Value>().await.ok()
+    }
+
+    async fn send_json(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<(), String> {
+        let mut req = self.http.request(method, self.url(path));
+        if let Some(b) = body {
+            req = req.json(&b);
+        }
+        let resp = req.send().await.map_err(|e| format!("LCU Anfrage fehlgeschlagen: {e}"))?;
+        if resp.status().is_success() {
+            Ok(())
+        } else {
+            let status = resp.status();
+            let text = resp.text().await.unwrap_or_default();
+            Err(format!("LCU Fehler ({status}): {text}"))
+        }
+    }
+
+    pub async fn fetch_state(&self, auto_accept: bool) -> Option<AppState> {
+        let summoner_val = self.get_json("/lol-summoner/v1/current-summoner").await?;
+        let summoner = SummonerInfo {
+            display_name: summoner_val["gameName"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .or_else(|| summoner_val["displayName"].as_str())
+                .unwrap_or("Summoner")
+                .to_string(),
+            tag_line: summoner_val["tagLine"].as_str().unwrap_or("EUW").to_string(),
+            profile_icon_id: summoner_val["profileIconId"].as_i64().unwrap_or(29),
+            summoner_level: summoner_val["summonerLevel"].as_i64().unwrap_or(1),
+        };
+        let local_puuid = summoner_val["puuid"].as_str().unwrap_or("").to_string();
+
+        let phase_str = self
+            .get_json("/lol-gameflow/v1/gameflow-phase")
+            .await
+            .and_then(|v| v.as_str().map(|s| s.to_string()))
+            .unwrap_or_else(|| "None".to_string());
+
+        let phase = match phase_str.as_str() {
+            "Lobby" => GamePhase::Lobby,
+            "Matchmaking" => GamePhase::Matchmaking,
+            "ReadyCheck" => GamePhase::ReadyCheck,
+            "ChampSelect" => GamePhase::ChampSelect,
+            "InProgress" | "GameStart" | "Reconnect" => GamePhase::InProgress,
+            "EndOfGame" | "PreEndOfGame" | "WaitingForStats" => GamePhase::EndOfGame,
+            _ => GamePhase::None,
+        };
+
+        let friends = self.fetch_friends().await;
+        let rune_pages = self.fetch_rune_pages().await;
+
+        let lobby = if matches!(phase, GamePhase::Lobby | GamePhase::Matchmaking | GamePhase::ReadyCheck) {
+            self.fetch_lobby(&local_puuid).await
+        } else {
+            None
+        };
+
+        let matchmaking = if matches!(phase, GamePhase::Matchmaking) {
+            self.fetch_matchmaking().await
+        } else {
+            None
+        };
+
+        let ready_check = if matches!(phase, GamePhase::ReadyCheck) {
+            let rc = self.fetch_ready_check().await;
+            if auto_accept {
+                if let Some(ref r) = rc {
+                    if r.state == "InProgress" && r.player_response == "None" {
+                        let _ = self
+                            .send_json(reqwest::Method::POST, "/lol-matchmaking/v1/ready-check/accept", None)
+                            .await;
+                    }
+                }
+            }
+            rc
+        } else {
+            None
+        };
+
+        let champ_select = if matches!(phase, GamePhase::ChampSelect) {
+            self.fetch_champ_select().await
+        } else {
+            None
+        };
+
+        Some(AppState {
+            mode: AppMode::Live,
+            lcu_connected: true,
+            auto_accept,
+            phase,
+            summoner: Some(summoner),
+            friends,
+            lobby,
+            matchmaking,
+            ready_check,
+            champ_select,
+            rune_pages,
+        })
+    }
+
+    async fn fetch_friends(&self) -> Vec<FriendInfo> {
+        let Some(val) = self.get_json("/lol-chat/v1/friends").await else {
+            return Vec::new();
+        };
+        let Some(arr) = val.as_array() else {
+            return Vec::new();
+        };
+
+        let mut friends: Vec<FriendInfo> = arr
+            .iter()
+            .filter_map(|f| {
+                let availability = f["availability"].as_str().unwrap_or("offline").to_string();
+                if availability == "offline" {
+                    return None;
+                }
+                let game_name = f["gameName"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| f["name"].as_str())?
+                    .to_string();
+                Some(FriendInfo {
+                    puuid: f["puuid"].as_str().unwrap_or("").to_string(),
+                    game_name,
+                    tag_line: f["gameTag"].as_str().unwrap_or("").to_string(),
+                    availability,
+                    status_message: f["statusMessage"].as_str().unwrap_or("").to_string(),
+                    icon: f["icon"].as_i64().unwrap_or(29),
+                })
+            })
+            .collect();
+
+        friends.sort_by(|a, b| a.game_name.to_lowercase().cmp(&b.game_name.to_lowercase()));
+        friends
+    }
+
+    async fn fetch_lobby(&self, local_puuid: &str) -> Option<LobbyState> {
+        let val = self.get_json("/lol-lobby/v2/lobby").await?;
+        let queue_id = val["gameConfig"]["queueId"].as_i64().unwrap_or(400);
+        let is_custom = val["gameConfig"]["isCustom"].as_bool().unwrap_or(false);
+        let can_start = val["canStartActivity"].as_bool().unwrap_or(true);
+
+        let members = val["members"]
+            .as_array()
+            .map(|arr| {
+                arr.iter()
+                    .map(|m| {
+                        let puuid = m["puuid"].as_str().unwrap_or("").to_string();
+                        LobbyMember {
+                            is_local: puuid == local_puuid,
+                            puuid,
+                            summoner_name: m["summonerName"]
+                                .as_str()
+                                .filter(|s| !s.is_empty())
+                                .unwrap_or("Spieler")
+                                .to_string(),
+                            is_leader: m["isLeader"].as_bool().unwrap_or(false),
+                            first_position_preference: m["firstPositionPreference"]
+                                .as_str()
+                                .unwrap_or("FILL")
+                                .to_string(),
+                            second_position_preference: m["secondPositionPreference"]
+                                .as_str()
+                                .unwrap_or("FILL")
+                                .to_string(),
+                            ready: m["ready"].as_bool().unwrap_or(true),
+                        }
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let invited_names = val["invitations"]
+            .as_array()
+            .map(|arr| {
+                arr.iter()
+                    .filter(|i| i["state"].as_str() == Some("Pending"))
+                    .filter_map(|i| i["toSummonerName"].as_str().map(|s| s.to_string()))
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        Some(LobbyState {
+            queue_id,
+            queue_name: queue_name_from_id(queue_id),
+            can_start_activity: can_start,
+            is_custom,
+            members,
+            invited_names,
+        })
+    }
+
+    async fn fetch_matchmaking(&self) -> Option<MatchmakingState> {
+        let val = self.get_json("/lol-lobby/v2/lobby/matchmaking/search-state").await?;
+        Some(MatchmakingState {
+            time_in_queue: val["timeInQueue"].as_f64().unwrap_or(0.0),
+            estimated_queue_time: val["estimatedQueueTime"].as_f64().unwrap_or(90.0),
+            search_state: val["searchState"].as_str().unwrap_or("Searching").to_string(),
+        })
+    }
+
+    async fn fetch_ready_check(&self) -> Option<ReadyCheckState> {
+        let val = self.get_json("/lol-matchmaking/v1/ready-check").await?;
+        Some(ReadyCheckState {
+            state: val["state"].as_str().unwrap_or("InProgress").to_string(),
+            timer: val["timer"].as_f64().unwrap_or(0.0),
+            player_response: val["playerResponse"].as_str().unwrap_or("None").to_string(),
+        })
+    }
+
+    async fn fetch_champ_select(&self) -> Option<ChampSelectState> {
+        let val = self.get_json("/lol-champ-select/v1/session").await?;
+        let local_cell_id = val["localPlayerCellId"].as_i64().unwrap_or(0);
+        let phase = val["timer"]["phase"].as_str().unwrap_or("PLANNING").to_string();
+        let time_remaining_ms = val["timer"]["adjustedTimeLeftInPhase"].as_i64().unwrap_or(0);
+
+        let mut current_action: Option<ChampSelectAction> = None;
+        let mut active_cells: Vec<i64> = Vec::new();
+
+        if let Some(groups) = val["actions"].as_array() {
+            for group in groups {
+                if let Some(actions) = group.as_array() {
+                    for a in actions {
+                        let in_progress = a["isInProgress"].as_bool().unwrap_or(false);
+                        let completed = a["completed"].as_bool().unwrap_or(false);
+                        let actor = a["actorCellId"].as_i64().unwrap_or(-1);
+                        if in_progress && !completed {
+                            active_cells.push(actor);
+                            if actor == local_cell_id {
+                                current_action = Some(ChampSelectAction {
+                                    id: a["id"].as_i64().unwrap_or(0),
+                                    actor_cell_id: actor,
+                                    action_type: a["type"].as_str().unwrap_or("pick").to_string(),
+                                    champion_id: a["championId"].as_i64().unwrap_or(0),
+                                    completed,
+                                    is_in_progress: in_progress,
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut spell1_id = 4;
+        let mut spell2_id = 14;
+
+        let mut parse_team = |arr_val: &Value, is_my_team: bool| -> Vec<ChampSelectPlayer> {
+            arr_val
+                .as_array()
+                .map(|arr| {
+                    arr.iter()
+                        .enumerate()
+                        .map(|(idx, p)| {
+                            let cell_id = p["cellId"].as_i64().unwrap_or(idx as i64);
+                            let is_local = cell_id == local_cell_id;
+                            let s1 = p["spell1Id"].as_i64().unwrap_or(4);
+                            let s2 = p["spell2Id"].as_i64().unwrap_or(14);
+                            if is_local {
+                                spell1_id = s1;
+                                spell2_id = s2;
+                            }
+                            ChampSelectPlayer {
+                                cell_id,
+                                summoner_name: if is_local {
+                                    "Du".to_string()
+                                } else if is_my_team {
+                                    format!("Verbündeter {}", idx + 1)
+                                } else {
+                                    format!("Gegner {}", idx + 1)
+                                },
+                                assigned_position: p["assignedPosition"]
+                                    .as_str()
+                                    .unwrap_or("")
+                                    .to_uppercase(),
+                                champion_id: p["championId"].as_i64().unwrap_or(0),
+                                champion_pick_intent: p["championPickIntent"].as_i64().unwrap_or(0),
+                                spell1_id: s1,
+                                spell2_id: s2,
+                                is_local,
+                                is_acting_now: active_cells.contains(&cell_id),
+                            }
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+
+        let my_team = parse_team(&val["myTeam"], true);
+        let their_team = parse_team(&val["theirTeam"], false);
+
+        let bans = ChampSelectBans {
+            my_team_bans: val["bans"]["myTeamBans"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_i64()).collect())
+                .unwrap_or_default(),
+            their_team_bans: val["bans"]["theirTeamBans"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_i64()).collect())
+                .unwrap_or_default(),
+        };
+
+        Some(ChampSelectState {
+            phase,
+            time_remaining_ms,
+            local_player_cell_id: local_cell_id,
+            my_team,
+            their_team,
+            bans,
+            current_action,
+            spell1_id,
+            spell2_id,
+        })
+    }
+
+    async fn fetch_rune_pages(&self) -> Vec<RunePage> {
+        let Some(val) = self.get_json("/lol-perks/v1/pages").await else {
+            return Vec::new();
+        };
+        let Some(arr) = val.as_array() else {
+            return Vec::new();
+        };
+        arr.iter()
+            .filter_map(|p| {
+                Some(RunePage {
+                    id: p["id"].as_i64()?,
+                    name: p["name"].as_str().unwrap_or("Runenseite").to_string(),
+                    primary_style_id: p["primaryStyleId"].as_i64().unwrap_or(8000),
+                    sub_style_id: p["subStyleId"].as_i64().unwrap_or(8100),
+                    selected_perk_ids: p["selectedPerkIds"]
+                        .as_array()
+                        .map(|a| a.iter().filter_map(|v| v.as_i64()).collect())
+                        .unwrap_or_default(),
+                    current: p["current"].as_bool().unwrap_or(false),
+                    is_editable: p["isEditable"].as_bool().unwrap_or(true),
+                })
+            })
+            .collect()
+    }
+
+    pub async fn execute(&self, cmd: &ClientCommand) -> Result<Option<String>, String> {
+        match cmd {
+            ClientCommand::CreateLobby { queue_id } => {
+                self.send_json(
+                    reqwest::Method::POST,
+                    "/lol-lobby/v2/lobby",
+                    Some(json!({ "queueId": queue_id })),
+                )
+                .await?;
+                Ok(Some("Lobby erstellt".into()))
+            }
+            ClientCommand::LeaveLobby => {
+                self.send_json(reqwest::Method::DELETE, "/lol-lobby/v2/lobby", None).await?;
+                Ok(Some("Lobby verlassen".into()))
+            }
+            ClientCommand::SetPositions {
+                first_preference,
+                second_preference,
+            } => {
+                self.send_json(
+                    reqwest::Method::PUT,
+                    "/lol-lobby/v2/lobby/members/localMember/position-preferences",
+                    Some(json!({
+                        "firstPreference": first_preference,
+                        "secondPreference": second_preference
+                    })),
+                )
+                .await?;
+                Ok(None)
+            }
+            ClientCommand::InviteFriend { puuid, game_name } => {
+                self.send_json(
+                    reqwest::Method::POST,
+                    "/lol-lobby/v2/lobby/invitations",
+                    Some(json!([{ "toSummonerId": 0, "puuid": puuid }])),
+                )
+                .await?;
+                Ok(Some(format!("{game_name} eingeladen")))
+            }
+            ClientCommand::StartQueue => {
+                self.send_json(
+                    reqwest::Method::POST,
+                    "/lol-lobby/v2/lobby/matchmaking/search",
+                    None,
+                )
+                .await?;
+                Ok(Some("Queue gestartet".into()))
+            }
+            ClientCommand::CancelQueue => {
+                self.send_json(
+                    reqwest::Method::DELETE,
+                    "/lol-lobby/v2/lobby/matchmaking/search",
+                    None,
+                )
+                .await?;
+                Ok(Some("Queue abgebrochen".into()))
+            }
+            ClientCommand::AcceptReadyCheck => {
+                self.send_json(
+                    reqwest::Method::POST,
+                    "/lol-matchmaking/v1/ready-check/accept",
+                    None,
+                )
+                .await?;
+                Ok(Some("Match angenommen".into()))
+            }
+            ClientCommand::DeclineReadyCheck => {
+                self.send_json(
+                    reqwest::Method::POST,
+                    "/lol-matchmaking/v1/ready-check/decline",
+                    None,
+                )
+                .await?;
+                Ok(Some("Match abgelehnt".into()))
+            }
+            ClientCommand::HoverChampion {
+                action_id,
+                champion_id,
+            } => {
+                self.send_json(
+                    reqwest::Method::PATCH,
+                    &format!("/lol-champ-select/v1/session/actions/{action_id}"),
+                    Some(json!({ "championId": champion_id, "completed": false })),
+                )
+                .await?;
+                Ok(None)
+            }
+            ClientCommand::LockAction {
+                action_id,
+                champion_id,
+            } => {
+                self.send_json(
+                    reqwest::Method::PATCH,
+                    &format!("/lol-champ-select/v1/session/actions/{action_id}"),
+                    Some(json!({ "championId": champion_id, "completed": true })),
+                )
+                .await?;
+                Ok(Some("Eingeloggt!".into()))
+            }
+            ClientCommand::SetSummonerSpells {
+                spell1_id,
+                spell2_id,
+            } => {
+                self.send_json(
+                    reqwest::Method::PATCH,
+                    "/lol-champ-select/v1/session/my-selection",
+                    Some(json!({ "spell1Id": spell1_id, "spell2Id": spell2_id })),
+                )
+                .await?;
+                Ok(None)
+            }
+            ClientCommand::SelectRunePage { page_id } => {
+                self.send_json(
+                    reqwest::Method::PUT,
+                    "/lol-perks/v1/currentpage",
+                    Some(json!(page_id)),
+                )
+                .await?;
+                Ok(Some("Runenseite gewechselt".into()))
+            }
+            ClientCommand::SetAutoAccept { .. }
+            | ClientCommand::MockAdvance
+            | ClientCommand::MockReset => Ok(None),
+        }
+    }
+}
+
+fn find_lockfile() -> Option<LcuCredentials> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(custom) = std::env::var("LOL_LOCKFILE") {
+        candidates.push(PathBuf::from(custom));
+    }
+    for drive in ["C", "D", "E", "F"] {
+        candidates.push(PathBuf::from(format!(
+            "{drive}:\\Riot Games\\League of Legends\\lockfile"
+        )));
+    }
+
+    for path in candidates {
+        if let Ok(content) = std::fs::read_to_string(&path) {
+            let parts: Vec<&str> = content.trim().split(':').collect();
+            if parts.len() >= 5 {
+                if let Ok(port) = parts[2].parse::<u16>() {
+                    return Some(LcuCredentials {
+                        port,
+                        password: parts[3].to_string(),
+                        protocol: parts[4].to_string(),
+                    });
+                }
+            }
+        }
+    }
+    None
+}

@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SummonerQueue — Lokaler Open-Source LoL Mobile Companion</title>
+    <meta
+      name="description"
+      content="Queue annehmen, Lobbys erstellen, Champions bannen & picken, Spells und Runen wählen – direkt vom Handy im lokalen WLAN. 100% Open Source (AGPLv3), keine Limits."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #010a13;
+        --panel: #091428;
+        --panel-hi: #0e1e38;
+        --gold-bright: #f0e6d2;
+        --gold: #c8aa6e;
+        --gold-deep: #c89b3c;
+        --gold-border: #785a28;
+        --cyan: #0ac8b9;
+        --muted: #a09b8c;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+        background-color: var(--bg);
+        color: var(--gold-bright);
+        background-image:
+          radial-gradient(ellipse 75% 45% at 50% 0%, rgba(10, 200, 185, 0.14), transparent 70%),
+          radial-gradient(ellipse 65% 40% at 85% 25%, rgba(200, 155, 60, 0.1), transparent 70%);
+        line-height: 1.6;
+        min-height: 100vh;
+      }
+
+      .font-hex {
+        font-family: "Cinzel", Georgia, serif;
+        letter-spacing: 0.06em;
+      }
+
+      .container {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 0;
+        border-bottom: 1px solid rgba(200, 170, 110, 0.22);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: var(--gold-bright);
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+
+      .brand-gem {
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        border: 1.5px solid var(--gold);
+        background: var(--panel);
+        clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+        color: var(--cyan);
+        font-size: 0.9rem;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .nav-links a {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: color 150ms ease;
+      }
+
+      .nav-links a:hover {
+        color: var(--gold-bright);
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 48px;
+        align-items: center;
+        padding: 72px 0 64px;
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 48px 0;
+        }
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1px solid rgba(10, 200, 185, 0.45);
+        background: rgba(10, 200, 185, 0.1);
+        color: var(--cyan);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        border-radius: 4px;
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        font-size: clamp(2.1rem, 4.4vw, 3.3rem);
+        line-height: 1.15;
+        margin-bottom: 18px;
+        color: var(--gold-bright);
+      }
+
+      h1 span {
+        color: var(--gold);
+      }
+
+      .hero p {
+        color: var(--muted);
+        font-size: 1.05rem;
+        max-width: 540px;
+        margin-bottom: 28px;
+      }
+
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 24px;
+        border-radius: 4px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        text-decoration: none;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        transition: transform 140ms ease, box-shadow 180ms ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+
+      .btn-primary {
+        background: linear-gradient(180deg, #1e282d 0%, #0a1428 100%);
+        border: 2px solid var(--cyan);
+        color: var(--gold-bright);
+        box-shadow: inset 0 0 18px rgba(10, 200, 185, 0.25), 0 0 24px rgba(10, 200, 185, 0.2);
+      }
+
+      .btn-secondary {
+        background: rgba(9, 20, 40, 0.85);
+        border: 1.5px solid var(--gold-border);
+        color: var(--gold);
+      }
+
+      /* Phone Mockup */
+      .phone-frame {
+        margin: 0 auto;
+        width: 290px;
+        border-radius: 28px;
+        padding: 14px;
+        background: linear-gradient(160deg, #182742, #050d1a);
+        border: 2px solid rgba(200, 170, 110, 0.5);
+        box-shadow: 0 28px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(10, 200, 185, 0.15);
+      }
+
+      .phone-screen {
+        background: radial-gradient(circle at 50% 20%, rgba(10, 200, 185, 0.16), var(--bg) 70%);
+        border-radius: 20px;
+        padding: 24px 18px;
+        text-align: center;
+        border: 1px solid rgba(200, 170, 110, 0.22);
+      }
+
+      .ready-ring {
+        width: 124px;
+        height: 124px;
+        margin: 16px auto 18px;
+        border-radius: 50%;
+        border: 3px solid var(--cyan);
+        background: var(--panel);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 28px rgba(10, 200, 185, 0.35);
+      }
+
+      .mock-btn {
+        display: block;
+        width: 100%;
+        padding: 11px;
+        border-radius: 4px;
+        border: 1.5px solid var(--cyan);
+        background: linear-gradient(180deg, #16303d, #0a1428);
+        color: var(--gold-bright);
+        font-weight: 700;
+        font-size: 0.82rem;
+        letter-spacing: 0.15em;
+        margin-top: 14px;
+      }
+
+      .section {
+        padding: 56px 0;
+        border-top: 1px solid rgba(200, 170, 110, 0.15);
+      }
+
+      .section-title {
+        text-align: center;
+        margin-bottom: 36px;
+      }
+
+      .section-title h2 {
+        font-size: 1.8rem;
+        color: var(--gold-bright);
+      }
+
+      .section-title p {
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 20px;
+      }
+
+      .card {
+        background: linear-gradient(180deg, rgba(14, 30, 56, 0.85), rgba(9, 20, 40, 0.95));
+        border: 1px solid rgba(200, 170, 110, 0.28);
+        border-radius: 8px;
+        padding: 24px;
+      }
+
+      .card-tag {
+        color: var(--cyan);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+
+      .card h3 {
+        font-size: 1.1rem;
+        color: var(--gold-bright);
+        margin-bottom: 8px;
+      }
+
+      .card p {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      footer {
+        padding: 36px 0 48px;
+        border-top: 1px solid rgba(200, 170, 110, 0.18);
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      footer p + p {
+        margin-top: 10px;
+        max-width: 720px;
+        margin-left: auto;
+        margin-right: auto;
+        opacity: 0.75;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <nav>
+        <a href="#" class="brand font-hex">
+          <span class="brand-gem">◆</span>
+          <span>SUMMONERQUEUE</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#how">So funktioniert's</a>
+          <a href="https://github.com/marcelMaier/summonerqueue.gg" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <div>
+          <span class="pill">Open Source • AGPLv3 • 0 € Limits</span>
+          <h1 class="font-hex">
+            QUEUE &amp; DRAFT <span>VOM HANDY</span>. KOMPLETT LOKAL.
+          </h1>
+          <p>
+            Erstelle Lobbys, lade Freunde ein, nimm den Ready-Check an, banne &amp; picke Champions
+            und wechsle Summoner Spells &amp; Runen direkt vom Smartphone im eigenen WLAN – angetrieben
+            von einem winzigen Rust-Desktop-Client ohne Cloud-Zwang.
+          </p>
+          <div class="cta-row">
+            <a
+              class="btn btn-primary font-hex"
+              href="https://github.com/marcelMaier/summonerqueue.gg/releases/latest"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Download für Windows
+            </a>
+            <a
+              class="btn btn-secondary font-hex"
+              href="https://github.com/marcelMaier/summonerqueue.gg"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub Repo
+            </a>
+          </div>
+        </div>
+
+        <div class="phone-frame" aria-hidden="true">
+          <div class="phone-screen">
+            <div style="font-size: 0.68rem; color: var(--cyan); letter-spacing: 0.18em; font-weight: 700;">
+              SUMMONERQUEUE.LOCAL
+            </div>
+            <div class="ready-ring">
+              <span style="font-size: 0.62rem; color: var(--cyan); letter-spacing: 0.16em;">MATCH</span>
+              <span class="font-hex" style="font-size: 2rem; font-weight: 800;">9s</span>
+              <span style="font-size: 0.68rem; color: var(--gold);">RANKED SOLO</span>
+            </div>
+            <div class="font-hex" style="font-size: 1rem; font-weight: 700;">SPIEL GEFUNDEN</div>
+            <div style="font-size: 0.78rem; color: var(--muted); margin-top: 4px;">
+              Direkte LAN-Verbindung • 2 ms
+            </div>
+            <div class="mock-btn font-hex">ANNEHMEN</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="section-title">
+          <h2 class="font-hex">WARUM SUMMONERQUEUE?</h2>
+          <p>Gebaut für Spieler, die einfach ohne Paywalls vom Sofa aus queuen wollen.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-tag">100% Lokal</div>
+            <h3 class="font-hex">Keine Cloud. Keine Limits.</h3>
+            <p>
+              Dein PC kommuniziert direkt mit der lokalen League-Client-API. Keine externen Server,
+              keine Accounts, keine künstlichen Tageslimits.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-tag">Rust + egui</div>
+            <h3 class="font-hex">Winzig &amp; Ressourcenschonend</h3>
+            <p>
+              Kein schwerer Electron- oder Chromium-Overhead. Der native Rust-Client braucht nur
+              wenige Megabyte RAM und praktisch 0 % CPU im Hintergrund.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-tag">mDNS + PWA</div>
+            <h3 class="font-hex">Stabile Adresse im WLAN</h3>
+            <p>
+              Dank <code>summonerqueue.local</code> funktioniert dein Homescreen-Bookmark auch dann
+              weiter, wenn dein Router dem PC eine neue IP zuweist.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="section">
+        <div class="section-title">
+          <h2 class="font-hex">IN 3 SCHRITTEN STARTKLAR</h2>
+          <p>Keine App-Store-Installation nötig – läuft direkt im mobilen Browser.</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-tag">Schritt 01</div>
+            <h3 class="font-hex">Desktop-Client starten</h3>
+            <p>
+              Starte SummonerQueue auf deinem PC. Er erkennt deinen laufenden League-of-Legends-Client
+              automatisch über die lokale Lockfile.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-tag">Schritt 02</div>
+            <h3 class="font-hex">QR-Code scannen</h3>
+            <p>
+              Scanne den QR-Code im Desktop-Fenster mit deinem Smartphone. Der 6-stellige PIN schützt
+              deinen Client im lokalen Netzwerk.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-tag">Schritt 03</div>
+            <h3 class="font-hex">Queue &amp; Champ Select</h3>
+            <p>
+              Lobby erstellen, Freunde einladen, Queue annehmen, Champions bannen &amp; einloggen,
+              Spells &amp; Runen prüfen – fertig für die Kluft.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <p>
+          <strong>SummonerQueue</strong> — Open Source unter
+          <a
+            href="https://github.com/marcelMaier/summonerqueue.gg/blob/main/LICENSE"
+            style="color: var(--gold);"
+          >
+            GNU AGPLv3
+          </a>
+        </p>
+        <p>
+          SummonerQueue isn't endorsed by Riot Games and doesn't reflect the views or opinions of
+          Riot Games or anyone officially involved in producing or managing Riot Games properties.
+          Riot Games, and all associated properties are trademarks or registered trademarks of Riot
+          Games, Inc.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

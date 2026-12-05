@@ -1,0 +1,16 @@
+# Rust
+/desktop/target/
+**/*.rs.bk
+
+# Node / Mobile
+/mobile/node_modules/
+/mobile/dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A162A"/>
+      <stop offset="55%" stop-color="#010A13"/>
+      <stop offset="100%" stop-color="#071222"/>
+    </linearGradient>
+    <linearGradient id="panelGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0E1E38"/>
+      <stop offset="100%" stop-color="#091428"/>
+    </linearGradient>
+    <linearGradient id="goldBtn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C89B3C"/>
+      <stop offset="100%" stop-color="#785A28"/>
+    </linearGradient>
+    <linearGradient id="cyanBtn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A3A47"/>
+      <stop offset="100%" stop-color="#091428"/>
+    </linearGradient>
+    <radialGradient id="cyanGlow" cx="50%" cy="20%" r="55%">
+      <stop offset="0%" stop-color="#0AC8B9" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0AC8B9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1120" height="620" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1120" height="620" rx="16" fill="url(#cyanGlow)"/>
+
+  <!-- ================= DESKTOP WINDOW (LEFT) ================= -->
+  <g transform="translate(52, 42)" filter="url(#shadow)">
+    <!-- Chamfered Hextech Frame -->
+    <polygon points="12,0 378,0 390,12 390,524 378,536 12,536 0,524 0,12" fill="#010A13" stroke="#785A28" stroke-width="2"/>
+    <polygon points="14,4 376,4 386,14 386,522 376,532 14,532 4,522 4,14" fill="none" stroke="#C8AA6E" stroke-opacity="0.28" stroke-width="1"/>
+
+    <!-- Titlebar -->
+    <polygon points="24,14 33,19 33,30 24,35 15,30 15,19" fill="#010A13" stroke="#C8AA6E" stroke-width="1.5"/>
+    <polygon points="24,19 29,24.5 24,30 19,24.5" fill="#0AC8B9"/>
+    <text x="44" y="29" fill="#F0E6D2" font-family="Georgia, serif" font-size="14" font-weight="700" letter-spacing="1.4">SUMMONERQUEUE</text>
+    <text x="200" y="29" fill="#C8AA6E" font-family="Inter, sans-serif" font-size="10">v0.0.1</text>
+    <!-- Vector Min & Close -->
+    <line x1="334" y1="26" x2="344" y2="26" stroke="#A09B8C" stroke-width="1.6"/>
+    <line x1="362" y1="20" x2="371" y2="29" stroke="#A09B8C" stroke-width="1.6"/>
+    <line x1="371" y1="20" x2="362" y2="29" stroke="#A09B8C" stroke-width="1.6"/>
+    <!-- Sheen Divider -->
+    <line x1="14" y1="44" x2="376" y2="44" stroke="#785A28" stroke-width="1"/>
+    <line x1="110" y1="44" x2="210" y2="44" stroke="#0AC8B9" stroke-width="1.8" stroke-opacity="0.8"/>
+
+    <!-- Status Panel -->
+    <rect x="18" y="58" width="354" height="84" rx="4" fill="url(#panelGrad)" stroke="#785A28" stroke-width="1"/>
+    <circle cx="36" cy="81" r="4.5" fill="#0AC8B9"/>
+    <circle cx="36" cy="81" r="8" fill="none" stroke="#0AC8B9" stroke-opacity="0.45"/>
+    <text x="52" y="81" fill="#F0E6D2" font-family="Inter, sans-serif" font-size="14" font-weight="700">HextechTester#EUW</text>
+    <text x="52" y="98" fill="#0AC8B9" font-family="Inter, sans-serif" font-size="11">League connected  •  Phase: ChampSelect</text>
+    <rect x="282" y="70" width="76" height="22" rx="3" fill="#010A13" stroke="#0AC8B9" stroke-width="1"/>
+    <text x="320" y="85" text-anchor="middle" fill="#0AC8B9" font-family="Inter, sans-serif" font-size="9.5" font-weight="700">MOCK MODE</text>
+    <line x1="30" y1="112" x2="360" y2="112" stroke="#785A28" stroke-opacity="0.4"/>
+    <text x="32" y="131" fill="#0AC8B9" font-family="Inter, sans-serif" font-size="11">Connected phones: 1</text>
+    <text x="358" y="131" text-anchor="end" fill="#F0E6D2" font-family="Inter, sans-serif" font-size="11">☑ Auto-Accept</text>
+
+    <!-- QR Pedestal -->
+    <rect x="18" y="156" width="354" height="334" rx="4" fill="url(#panelGrad)" stroke="#785A28" stroke-width="1"/>
+    <text x="195" y="179" text-anchor="middle" fill="#C8AA6E" font-family="Inter, sans-serif" font-size="11" font-weight="700" letter-spacing="1.2">PAIR WITH SMARTPHONE</text>
+
+    <!-- Stylized Demo QR Code -->
+    <rect x="111" y="192" width="168" height="168" rx="3" fill="#F0E6D2" stroke="#785A28" stroke-width="2"/>
+    <g fill="#010A13" transform="translate(123, 204)">
+      <rect x="0" y="0" width="38" height="38"/>
+      <rect x="6" y="6" width="26" height="26" fill="#F0E6D2"/>
+      <rect x="12" y="12" width="14" height="14"/>
+      <rect x="106" y="0" width="38" height="38"/>
+      <rect x="112" y="6" width="26" height="26" fill="#F0E6D2"/>
+      <rect x="118" y="12" width="14" height="14"/>
+      <rect x="0" y="106" width="38" height="38"/>
+      <rect x="6" y="112" width="26" height="26" fill="#F0E6D2"/>
+      <rect x="12" y="118" width="14" height="14"/>
+      <!-- Pattern modules -->
+      <rect x="48" y="6" width="10" height="10"/><rect x="66" y="6" width="18" height="10"/><rect x="90" y="14" width="10" height="18"/>
+      <rect x="48" y="28" width="20" height="10"/><rect x="74" y="34" width="12" height="16"/><rect x="14" y="52" width="18" height="12"/>
+      <rect x="42" y="50" width="14" height="22"/><rect x="64" y="58" width="24" height="12"/><rect x="96" y="52" width="20" height="14"/>
+      <rect x="124" y="56" width="14" height="22"/><rect x="8" y="76" width="26" height="12"/><rect x="46" y="82" width="18" height="14"/>
+      <rect x="74" y="78" width="14" height="24"/><rect x="98" y="80" width="20" height="12"/><rect x="52" y="108" width="16" height="16"/>
+      <rect x="78" y="112" width="24" height="10"/><rect x="110" y="106" width="16" height="18"/><rect x="130" y="122" width="12" height="20"/>
+      <rect x="52" y="132" width="28" height="10"/><rect x="92" y="130" width="24" height="12"/>
+    </g>
+
+    <!-- Adapter Box & URL -->
+    <rect x="38" y="376" width="314" height="28" rx="3" fill="#0F1E34" stroke="#785A28" stroke-width="1"/>
+    <text x="50" y="394" fill="#F0E6D2" font-family="Inter, sans-serif" font-size="11.5">192.168.1.42  (Wi-Fi)</text>
+    <text x="340" y="394" text-anchor="end" fill="#C8AA6E" font-family="Inter, sans-serif" font-size="10">▼</text>
+    <text x="195" y="424" text-anchor="middle" fill="#0AC8B9" font-family="Consolas, monospace" font-size="11">http://192.168.1.42:7420/?token=482915</text>
+
+    <!-- Buttons -->
+    <rect x="38" y="442" width="150" height="30" rx="3" fill="#0F1E34" stroke="#785A28" stroke-width="1"/>
+    <text x="113" y="461" text-anchor="middle" fill="#F0E6D2" font-family="Inter, sans-serif" font-size="11.5">Copy URL</text>
+    <rect x="202" y="442" width="150" height="30" rx="3" fill="#0F1E34" stroke="#785A28" stroke-width="1"/>
+    <text x="277" y="461" text-anchor="middle" fill="#C8AA6E" font-family="Inter, sans-serif" font-size="11.5">New PIN</text>
+
+    <text x="195" y="514" text-anchor="middle" fill="#A09B8C" font-family="Inter, sans-serif" font-size="10">System Tray active • Right-click tray icon to quit</text>
+  </g>
+
+  <!-- ================= MOBILE SCREEN 1: READY CHECK (CENTER) ================= -->
+  <g transform="translate(496, 54)" filter="url(#shadow)">
+    <rect width="272" height="512" rx="28" fill="#091428" stroke="#C8AA6E" stroke-opacity="0.6" stroke-width="2"/>
+    <rect x="10" y="10" width="252" height="492" rx="20" fill="#010A13"/>
+    <!-- Header -->
+    <text x="26" y="38" fill="#F0E6D2" font-family="Inter, sans-serif" font-size="12" font-weight="700">HextechTester#EUW</text>
+    <text x="26" y="52" fill="#0AC8B9" font-family="Inter, sans-serif" font-size="9.5">● Connected  •  MOCK</text>
+    <line x1="16" y1="64" x2="256" y2="64" stroke="#785A28" stroke-opacity="0.5"/>
+
+    <!-- Pulsing Ready Check Ring -->
+    <circle cx="136" cy="212" r="78" fill="none" stroke="#0AC8B9" stroke-opacity="0.22" stroke-width="8"/>
+    <circle cx="136" cy="212" r="68" fill="#091428" stroke="#0AC8B9" stroke-width="3.5"/>
+    <circle cx="136" cy="212" r="60" fill="none" stroke="#C8AA6E" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="136" y="192" text-anchor="middle" fill="#0AC8B9" font-family="Inter, sans-serif" font-size="9" font-weight="700" letter-spacing="1.6">MATCH FOUND</text>
+    <text x="136" y="226" text-anchor="middle" fill="#F0E6D2" font-family="Georgia, serif" font-size="32" font-weight="700">9s</text>
+    <text x="136" y="246" text-anchor="middle" fill="#C8AA6E" font-family="Inter, sans-serif" font-size="10">Ranked Solo / Duo</text>
+
+    <text x="136" y="330" text-anchor="middle" fill="#F0E6D2" font-family="Georgia, serif" font-size="17" font-weight="700" letter-spacing="1.2">MATCH FOUND</text>
+
+    <!-- Accept Button -->
+    <rect x="34" y="360" width="204" height="46" rx="4" fill="url(#cyanBtn)" stroke="#0AC8B9" stroke-width="2"/>
+    <text x="136" y="388" text-anchor="middle" fill="#F0E6D2" font-family="Georgia, serif" font-size="14" font-weight="700" letter-spacing="2">ACCEPT</text>
+
+    <!-- Decline Button -->
+    <rect x="34" y="418" width="204" height="34" rx="4" fill="#091428" stroke="#785A28" stroke-width="1"/>
+    <text x="136" y="439" text-anchor="middle" fill="#A09B8C" font-family="Inter, sans-serif" font-size="11" font-weight="600" letter-spacing="1.2">DECLINE</text>
+  </g>
+
+  <!-- ================= MOBILE SCREEN 2: CHAMP SELECT (RIGHT) ================= -->
+  <g transform="translate(804, 54)" filter="url(#shadow)">
+    <rect width="272" height="512" rx="28" fill="#091428" stroke="#C8AA6E" stroke-opacity="0.6" stroke-width="2"/>
+    <rect x="10" y="10" width="252" height="492" rx="20" fill="#010A13"/>
+
+    <!-- Phase Banner -->
+    <rect x="10" y="10" width="252" height="62" rx="18" fill="#091428"/>
+    <text x="24" y="34" fill="#0AC8B9" font-family="Inter, sans-serif" font-size="9" font-weight="700" letter-spacing="1.5">BAN_PICK</text>
+    <text x="24" y="54" fill="#F0E6D2" font-family="Georgia, serif" font-size="13.5" font-weight="700">CHOOSE YOUR CHAMPION</text>
+    <circle cx="234" cy="41" r="17" fill="#010A13" stroke="#C8AA6E" stroke-width="1.8"/>
+    <text x="234" y="46" text-anchor="middle" fill="#F0E6D2" font-family="Consolas, monospace" font-size="13" font-weight="700">24</text>
+
+    <!-- Team Slots -->
+    <g transform="translate(18, 82)" font-family="Inter, sans-serif" font-size="10">
+      <rect x="0" y="0" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="8" y="13" fill="#F0E6D2" font-weight="600">Darius</text><text x="8" y="23" fill="#A09B8C" font-size="8">TOP</text>
+      <rect x="0" y="33" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="8" y="46" fill="#F0E6D2" font-weight="600">Lee Sin</text><text x="8" y="56" fill="#A09B8C" font-size="8">JUNGLE</text>
+      <rect x="0" y="66" width="114" height="28" rx="3" fill="#0AC8B9" fill-opacity="0.16" stroke="#0AC8B9" stroke-width="1"/>
+      <text x="8" y="79" fill="#F0E6D2" font-weight="700">Ahri (You)</text><text x="8" y="89" fill="#0AC8B9" font-size="8">MIDDLE</text>
+      <rect x="0" y="99" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="8" y="112" fill="#F0E6D2" font-weight="600">Jinx</text><text x="8" y="122" fill="#A09B8C" font-size="8">BOTTOM</text>
+      <rect x="0" y="132" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="8" y="145" fill="#F0E6D2" font-weight="600">Thresh</text><text x="8" y="155" fill="#A09B8C" font-size="8">SUPPORT</text>
+
+      <rect x="122" y="0" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="228" y="13" text-anchor="end" fill="#F0E6D2" font-weight="600">Aatrox</text><text x="228" y="23" text-anchor="end" fill="#A09B8C" font-size="8">TOP</text>
+      <rect x="122" y="33" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="228" y="46" text-anchor="end" fill="#F0E6D2" font-weight="600">Vi</text><text x="228" y="56" text-anchor="end" fill="#A09B8C" font-size="8">JUNGLE</text>
+      <rect x="122" y="66" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="228" y="79" text-anchor="end" fill="#A09B8C">Picking...</text><text x="228" y="89" text-anchor="end" fill="#A09B8C" font-size="8">MIDDLE</text>
+      <rect x="122" y="99" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="228" y="112" text-anchor="end" fill="#F0E6D2" font-weight="600">Caitlyn</text><text x="228" y="122" text-anchor="end" fill="#A09B8C" font-size="8">BOTTOM</text>
+      <rect x="122" y="132" width="114" height="28" rx="3" fill="#091428"/>
+      <text x="228" y="145" text-anchor="end" fill="#F0E6D2" font-weight="600">Leona</text><text x="228" y="155" text-anchor="end" fill="#A09B8C" font-size="8">SUPPORT</text>
+    </g>
+
+    <!-- Tabs -->
+    <rect x="18" y="254" width="236" height="28" fill="#091428"/>
+    <text x="77" y="272" text-anchor="middle" fill="#F0E6D2" font-family="Inter, sans-serif" font-size="10" font-weight="700">CHAMPIONS</text>
+    <line x1="18" y1="282" x2="136" y2="282" stroke="#0AC8B9" stroke-width="2"/>
+    <text x="195" y="272" text-anchor="middle" fill="#A09B8C" font-family="Inter, sans-serif" font-size="10" font-weight="700">SPELLS &amp; RUNES</text>
+
+    <!-- Search + Mini Grid -->
+    <rect x="22" y="294" width="228" height="28" rx="4" fill="#091428" stroke="#785A28" stroke-width="1"/>
+    <text x="34" y="312" fill="#A09B8C" font-family="Inter, sans-serif" font-size="11">Search champion...</text>
+
+    <g transform="translate(22, 332)" font-family="Inter, sans-serif" font-size="9" text-anchor="middle">
+      <rect x="0" y="0" width="52" height="52" rx="4" fill="#0AC8B9" fill-opacity="0.2" stroke="#0AC8B9" stroke-width="1.5"/>
+      <text x="26" y="31" fill="#F0E6D2" font-weight="700">Ahri</text>
+      <rect x="58" y="0" width="52" height="52" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <text x="84" y="31" fill="#F0E6D2">Akali</text>
+      <rect x="116" y="0" width="52" height="52" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <text x="142" y="31" fill="#F0E6D2">Lux</text>
+      <rect x="174" y="0" width="52" height="52" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <text x="200" y="31" fill="#F0E6D2">Syndra</text>
+
+      <rect x="0" y="58" width="52" height="42" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <text x="26" y="83" fill="#F0E6D2">Yasuo</text>
+      <rect x="58" y="58" width="52" height="42" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <text x="84" y="83" fill="#F0E6D2">Yone</text>
+      <rect x="116" y="58" width="52" height="42" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <text x="142" y="83" fill="#F0E6D2">Zed</text>
+      <rect x="174" y="58" width="52" height="42" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <text x="200" y="83" fill="#F0E6D2">Orianna</text>
+    </g>
+
+    <!-- Sticky Lock In Button -->
+    <rect x="22" y="446" width="228" height="42" rx="4" fill="url(#goldBtn)" stroke="#F0E6D2" stroke-width="1.2"/>
+    <text x="136" y="472" text-anchor="middle" fill="#010A13" font-family="Georgia, serif" font-size="13" font-weight="700" letter-spacing="1.6">LOCK IN AHRI</text>
+  </g>
+</svg>

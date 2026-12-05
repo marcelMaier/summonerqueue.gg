@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --hex-bg: #010a13;
+    --hex-panel: #091428;
+    --hex-panel-light: #0e1e38;
+    --hex-gold-bright: #f0e6d2;
+    --hex-gold: #c8aa6e;
+    --hex-gold-deep: #c89b3c;
+    --hex-gold-border: #785a28;
+    --hex-cyan: #0ac8b9;
+    --hex-cyan-dark: #0397ab;
+    --hex-crimson: #d13639;
+    --hex-muted: #a09b8c;
+  }
+
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--hex-bg);
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% 0%, rgba(10, 200, 185, 0.11), transparent 70%),
+      radial-gradient(ellipse 70% 40% at 50% 100%, rgba(200, 155, 60, 0.08), transparent 70%);
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+}
+
+.font-hextech {
+  font-family: "Cinzel", Georgia, serif;
+  letter-spacing: 0.06em;
+}
+
+/* Signature League-style Hextech panel */
+.hex-card {
+  background: linear-gradient(180deg, rgba(14, 30, 56, 0.92) 0%, rgba(9, 20, 40, 0.96) 100%);
+  border: 1px solid rgba(200, 170, 110, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 230, 210, 0.08),
+    0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* Iconic Hextech primary CTA button */
+.hex-btn-primary {
+  position: relative;
+  background: linear-gradient(180deg, #1e282d 0%, #0a1428 100%);
+  border: 2px solid #0ac8b9;
+  color: #f0e6d2;
+  box-shadow:
+    inset 0 0 18px rgba(10, 200, 185, 0.28),
+    0 0 22px rgba(10, 200, 185, 0.22);
+  transition: transform 120ms ease, box-shadow 180ms ease, filter 180ms ease;
+}
+
+.hex-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 0 24px rgba(10, 200, 185, 0.42),
+    0 0 28px rgba(10, 200, 185, 0.35);
+}
+
+.hex-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.hex-btn-gold {
+  background: linear-gradient(180deg, #c89b3c 0%, #785a28 100%);
+  border: 1.5px solid #f0e6d2;
+  color: #010a13;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 0 20px rgba(200, 155, 60, 0.28);
+  transition: transform 120ms ease, filter 160ms ease;
+}
+
+.hex-btn-gold:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.hex-btn-danger {
+  background: linear-gradient(180deg, rgba(120, 24, 28, 0.85) 0%, rgba(56, 12, 16, 0.95) 100%);
+  border: 1.5px solid #d13639;
+  color: #f0e6d2;
+  box-shadow: 0 0 18px rgba(209, 54, 57, 0.22);
+  transition: transform 120ms ease, filter 160ms ease;
+}
+
+.hex-btn-danger:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+@keyframes hexPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(10, 200, 185, 0.45), 0 0 36px rgba(10, 200, 185, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 16px rgba(10, 200, 185, 0), 0 0 54px rgba(10, 200, 185, 0.5);
+  }
+}
+
+.hex-pulse-ring {
+  animation: hexPulse 1.8s infinite;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(1, 10, 19, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(200, 170, 110, 0.35);
+  border-radius: 999px;
+}

@@ -1,0 +1,91 @@
+# SummonerQueue
+
+> **Open-source, 100% local mobile companion for League of Legends.**  
+> Create lobbies, invite friends, start queues, accept ready checks, ban & pick champions, and swap summoner spells & runes straight from your phone on your local Wi-Fi. **No accounts. No cloud. No artificial limits.**
+
+[![Latest Release](https://img.shields.io/github/v/release/marcelMaier/summonerqueue.gg?style=flat-square&color=0AC8B9&label=Download)](https://github.com/marcelMaier/summonerqueue.gg/releases/latest)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-C8AA6E.svg?style=flat-square)](./LICENSE)
+![Desktop: Rust + egui](https://img.shields.io/badge/Desktop-Rust_%2B_egui-091428.svg?style=flat-square)
+![Mobile: React PWA](https://img.shields.io/badge/Mobile-React_PWA-091428.svg?style=flat-square)
+
+<p align="center">
+  <img src="./docs/preview.svg" alt="SummonerQueue Desktop & Mobile Preview (Demo Data)" width="100%" />
+</p>
+
+---
+
+## Why SummonerQueue?
+
+Many League of Legends mobile companion apps put daily limits or paywalls on features that run entirely on your own PC via the local League Client Update (LCU) API. **SummonerQueue** is a lightweight, free, open-source alternative:
+
+* **Tiny native Rust desktop client (`egui`):** No Electron or WebView overhead, minimal RAM & CPU footprint, lives quietly in your **Windows System Tray**.
+* **Embedded Mobile PWA:** The desktop client serves the Hextech-styled mobile web app directly over your LAN — no app store required, no mixed-content issues, zero server costs.
+* **Smart LAN detection + mDNS:** Automatically ignores virtual VPN adapters (e.g. Radmin, Hamachi, WSL) to pick your real Wi-Fi/Ethernet IP, with optional `summonerqueue.local` mDNS support.
+* **Built-in Mock Mode:** Test the complete draft flow (Lobby → Queue → Ready Check → Ban → Pick) without starting a real match.
+* **Optional GitHub Auto-Updater:** Checks GitHub Releases for newer versions and lets you update in-place with one click (can be disabled anytime via the **Auto-Update** toggle; uses clean binary replacement with no shell scripts).
+
+---
+
+## Quick Start (Windows)
+
+1. Download the latest **`SummonerQueue-vX.X.X-windows-x64.exe`** from **[GitHub Releases](https://github.com/marcelMaier/summonerqueue.gg/releases/latest)**.
+2. Run the `.exe` (single portable binary — no installer required).
+   * If Windows Firewall prompts on first launch, allow access on **Private networks** (port `7420`).
+3. Scan the **QR code** with your phone on the same Wi-Fi network (and optionally tap *"Add to Home Screen"* in your mobile browser for a full-screen app experience).
+4. **System Tray controls:**
+   * **Left-click** the Hextech tray icon to show/hide the window.
+   * **Right-click → Beenden / Quit** to exit SummonerQueue completely.
+
+---
+
+## Features (v0.0.1 — Draft Modes)
+
+* **Supported Queues:** Normal Draft Pick (`400`), Ranked Solo/Duo (`420`), Ranked Flex (`440`)
+* **Lobby:** Create lobby, select primary & secondary roles, invite online friends, start/cancel matchmaking
+* **Ready Check:** Accept or decline with live countdown + optional **Auto-Accept**
+* **Champion Select:** Ally & enemy picks and bans, live timer, champion search with Data Dragon icons, hover/ban/lock-in, summoner spells & rune page selector
+
+---
+
+## Project Structure
+
+```text
+summonerqueue.gg/
+├── README.md                 # Project overview & quick start
+├── LICENSE                   # GNU AGPLv3
+├── protocol.md               # WebSocket protocol between desktop & mobile
+├── desktop/                  # Rust desktop client (LCU bridge, Axum server, mDNS, tray, egui UI)
+├── mobile/                   # Mobile PWA (React, TypeScript, Vite, Tailwind)
+├── website/                  # Static landing page (GitHub Pages)
+└── .github/workflows/        # GitHub Actions (Windows release builds & GitHub Pages deploy)
+```
+
+---
+
+## Building from Source
+
+### Prerequisites
+* [Rust](https://rustup.rs/) (1.80+) + Visual Studio C++ Build Tools (Windows)
+* [Node.js](https://nodejs.org/) (20+)
+
+### 1. Build the Mobile PWA (embedded into the Rust binary)
+```bash
+cd mobile
+npm install
+npm run build
+```
+
+### 2. Run or build the Rust Desktop Client
+```bash
+cd desktop
+cargo run               # Debug mode (with console logs)
+cargo build --release   # Optimized portable .exe (no console window)
+```
+
+---
+
+## License & Legal Notice
+
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](./LICENSE).
+
+> *SummonerQueue isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.*

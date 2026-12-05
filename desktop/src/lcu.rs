@@ -274,9 +274,21 @@ impl LcuClient {
         let val = self.get_json("/lol-champ-select/v1/session").await?;
         let local_cell_id = val["localPlayerCellId"].as_i64().unwrap_or(0);
         let phase = val["timer"]["phase"].as_str().unwrap_or("PLANNING").to_string();
-        let time_remaining_ms = val["timer"]["adjustedTimeLeftInPhase"].as_i64().unwrap_or(0);
+        let raw_time_left = val["timer"]["adjustedTimeLeftInPhase"].as_i64().unwrap_or(0);
+        let internal_now = val["timer"]["internalNowInEpochMs"].as_i64().unwrap_or(0);
+        let time_remaining_ms = if internal_now > 0 {
+            let now_ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as i64)
+                .unwrap_or(internal_now);
+            let elapsed = (now_ms - internal_now).max(0);
+            (raw_time_left - elapsed).max(0)
+        } else {
+            raw_time_left.max(0)
+        };
 
         let mut current_action: Option<ChampSelectAction> = None;
+        let mut my_pick_action_id: Option<i64> = None;
         let mut active_cells: Vec<i64> = Vec::new();
 
         if let Some(groups) = val["actions"].as_array() {
@@ -286,13 +298,20 @@ impl LcuClient {
                         let in_progress = a["isInProgress"].as_bool().unwrap_or(false);
                         let completed = a["completed"].as_bool().unwrap_or(false);
                         let actor = a["actorCellId"].as_i64().unwrap_or(-1);
+                        let action_type = a["type"].as_str().unwrap_or("pick").to_string();
+                        let action_id = a["id"].as_i64().unwrap_or(0);
+
+                        if actor == local_cell_id && !completed && action_type == "pick" {
+                            my_pick_action_id = Some(action_id);
+                        }
+
                         if in_progress && !completed {
                             active_cells.push(actor);
                             if actor == local_cell_id {
                                 current_action = Some(ChampSelectAction {
-                                    id: a["id"].as_i64().unwrap_or(0),
+                                    id: action_id,
                                     actor_cell_id: actor,
-                                    action_type: a["type"].as_str().unwrap_or("pick").to_string(),
+                                    action_type,
                                     champion_id: a["championId"].as_i64().unwrap_or(0),
                                     completed,
                                     is_in_progress: in_progress,
@@ -411,6 +430,7 @@ impl LcuClient {
             their_team,
             bans,
             current_action,
+            my_pick_action_id,
             spell1_id,
             spell2_id,
             bench_enabled,
@@ -578,7 +598,7 @@ impl LcuClient {
                 self.send_json(
                     reqwest::Method::PATCH,
                     &format!("/lol-champ-select/v1/session/actions/{action_id}"),
-                    Some(json!({ "championId": champion_id, "completed": false })),
+                    Some(json!({ "championId": champion_id })),
                 )
                 .await?;
                 Ok(None)

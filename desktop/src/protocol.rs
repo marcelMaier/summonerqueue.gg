@@ -131,6 +131,7 @@ pub struct ChampSelectState {
     pub their_team: Vec<ChampSelectPlayer>,
     pub bans: ChampSelectBans,
     pub current_action: Option<ChampSelectAction>,
+    pub my_pick_action_id: Option<i64>,
     pub spell1_id: i64,
     pub spell2_id: i64,
     pub bench_enabled: bool,

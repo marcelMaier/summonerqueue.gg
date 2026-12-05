@@ -238,14 +238,22 @@ impl MockEngine {
                 self.state.matchmaking = None;
                 Some("Match abgelehnt".into())
             }
-            ClientCommand::HoverChampion { champion_id, .. } => {
+            ClientCommand::HoverChampion { action_id, champion_id } => {
                 if let Some(ref mut cs) = self.state.champ_select {
                     if let Some(ref mut action) = cs.current_action {
-                        action.champion_id = *champion_id;
-                        if action.action_type == "pick" {
-                            if let Some(me) = cs.my_team.iter_mut().find(|p| p.is_local) {
-                                me.champion_id = *champion_id;
+                        if action.id == *action_id {
+                            action.champion_id = *champion_id;
+                            if action.action_type == "pick" {
+                                if let Some(me) = cs.my_team.iter_mut().find(|p| p.is_local) {
+                                    me.champion_id = *champion_id;
+                                }
                             }
+                            return None;
+                        }
+                    }
+                    if cs.my_pick_action_id == Some(*action_id) {
+                        if let Some(me) = cs.my_team.iter_mut().find(|p| p.is_local) {
+                            me.champion_pick_intent = *champion_id;
                         }
                     }
                 }
@@ -505,6 +513,7 @@ impl MockEngine {
                     their_team_bans: Vec::new(),
                 },
                 current_action: None,
+                my_pick_action_id: None,
                 spell1_id: 4,
                 spell2_id: 32,
                 bench_enabled: true,
@@ -645,6 +654,7 @@ impl MockEngine {
                 completed: false,
                 is_in_progress: true,
             }),
+            my_pick_action_id: Some(2),
             spell1_id: 4,
             spell2_id: 14,
             bench_enabled: false,

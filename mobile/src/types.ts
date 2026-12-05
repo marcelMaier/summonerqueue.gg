@@ -100,6 +100,7 @@ export interface ChampSelectState {
   theirTeam: ChampSelectPlayer[];
   bans: ChampSelectBans;
   currentAction: ChampSelectAction | null;
+  myPickActionId: number | null;
   spell1Id: number;
   spell2Id: number;
   benchEnabled: boolean;

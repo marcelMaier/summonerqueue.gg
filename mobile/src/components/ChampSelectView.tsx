@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ban, CheckCircle2, Dices, Search, Snowflake, Sparkles, Swords } from "lucide-react";
 import {
   RUNE_TREES,
@@ -38,6 +38,30 @@ export function ChampSelectView({
     champSelect.currentAction?.championId || 0
   );
   const [pickingSpellSlot, setPickingSpellSlot] = useState<1 | 2 | null>(null);
+  const [liveMsLeft, setLiveMsLeft] = useState<number>(champSelect.timeRemainingMs);
+
+  // Smooth live countdown anchored to every server sync
+  useEffect(() => {
+    const syncedAt = Date.now();
+    const baseMs = champSelect.timeRemainingMs;
+    setLiveMsLeft(baseMs);
+    const id = window.setInterval(() => {
+      const elapsed = Date.now() - syncedAt;
+      setLiveMsLeft(Math.max(0, baseMs - elapsed));
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [champSelect.timeRemainingMs, champSelect.phase, champSelect.currentAction?.id]);
+
+  // Reset local selection when transitioning between actions (e.g. Ban -> Wait -> Pick)
+  useEffect(() => {
+    const localPlayer = champSelect.myTeam.find((p) => p.isLocal);
+    const nextDefault =
+      champSelect.currentAction?.championId ||
+      localPlayer?.championId ||
+      localPlayer?.championPickIntent ||
+      0;
+    setSelectedChampId(nextDefault);
+  }, [champSelect.currentAction?.id, champSelect.currentAction?.actionType]);
 
   const champMap = useMemo(() => {
     const map = new Map<number, ChampionEntry>();
@@ -54,10 +78,17 @@ export function ChampSelectView({
   const currentAction = champSelect.currentAction;
   const isBanning = currentAction?.actionType === "ban";
   const isPicking = currentAction?.actionType === "pick";
-  const activeChampId = selectedChampId || currentAction?.championId || 0;
+  const canPreSelect = !currentAction && !isAram && champSelect.myPickActionId !== null;
+  const localPlayer = champSelect.myTeam.find((p) => p.isLocal);
+  const activeChampId =
+    selectedChampId ||
+    currentAction?.championId ||
+    localPlayer?.championPickIntent ||
+    localPlayer?.championId ||
+    0;
   const activeChamp = champMap.get(activeChampId);
 
-  const secondsLeft = Math.max(0, Math.ceil(champSelect.timeRemainingMs / 1000));
+  const secondsLeft = Math.max(0, Math.ceil(liveMsLeft / 1000));
 
   const phaseTitle = isAram
     ? "HEULENDE SCHLUCHT — ARAM"
@@ -65,9 +96,11 @@ export function ChampSelectView({
       ? "WÄHLE DEINEN BAN"
       : isPicking
         ? "WÄHLE DEINEN CHAMPION"
-        : champSelect.phase === "FINALIZATION"
-          ? "LETZTE VORBEREITUNGEN"
-          : "CHAMPION-AUSWAHL";
+        : canPreSelect
+          ? "VORAUSWAHL (PRE-SELECT)"
+          : champSelect.phase === "FINALIZATION"
+            ? "LETZTE VORBEREITUNGEN"
+            : "CHAMPION-AUSWAHL";
 
   const handleSelectChamp = (cid: number) => {
     setSelectedChampId(cid);
@@ -75,6 +108,12 @@ export function ChampSelectView({
       onSend({
         type: "hover_champion",
         actionId: currentAction.id,
+        championId: cid,
+      });
+    } else if (champSelect.myPickActionId !== null) {
+      onSend({
+        type: "hover_champion",
+        actionId: champSelect.myPickActionId,
         championId: cid,
       });
     }
@@ -596,8 +635,8 @@ export function ChampSelectView({
         </div>
       )}
 
-      {/* Sticky Lock-In / Ban Bar (Draft only) */}
-      {!isAram && currentAction && (
+      {/* Sticky Lock-In / Ban / Pre-Select Bar (Draft only) */}
+      {!isAram && (currentAction || (canPreSelect && activeChamp)) && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#785A28]/60 bg-[#010A13]/95 px-4 py-3 backdrop-blur-md">
           <div className="mx-auto flex max-w-md items-center gap-3">
             {activeChamp && (
@@ -607,17 +646,28 @@ export function ChampSelectView({
                 className="h-11 w-11 rounded border border-[#C8AA6E]"
               />
             )}
-            <button
-              onClick={handleLock}
-              disabled={!activeChampId}
-              className={`font-hextech flex-1 rounded py-3.5 text-sm font-bold tracking-[0.16em] uppercase disabled:opacity-40 ${
-                isBanning ? "hex-btn-danger" : "hex-btn-gold"
-              }`}
-            >
-              {isBanning
-                ? `${strings.banAction} ${activeChamp?.name ?? "Champion"}`
-                : `${strings.lockAction} ${activeChamp?.name ?? "Champion"}`}
-            </button>
+            {currentAction ? (
+              <button
+                onClick={handleLock}
+                disabled={!activeChampId}
+                className={`font-hextech flex-1 rounded py-3.5 text-sm font-bold tracking-[0.16em] uppercase disabled:opacity-40 ${
+                  isBanning ? "hex-btn-danger" : "hex-btn-gold"
+                }`}
+              >
+                {isBanning
+                  ? `${strings.banAction} ${activeChamp?.name ?? "Champion"}`
+                  : `${strings.lockAction} ${activeChamp?.name ?? "Champion"}`}
+              </button>
+            ) : (
+              <div className="flex-1">
+                <p className="text-[10px] font-bold tracking-wider text-[#0AC8B9] uppercase">
+                  Pre-Select
+                </p>
+                <p className="text-sm font-semibold text-[#F0E6D2]">
+                  {activeChamp?.name}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

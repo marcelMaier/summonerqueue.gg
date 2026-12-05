@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
 import type { MobileStrings } from "../i18n";
 import type { ClientCommand, ReadyCheckState } from "../types";
@@ -10,7 +11,19 @@ interface Props {
 
 export function ReadyCheckView({ readyCheck, strings, onSend }: Props) {
   const accepted = readyCheck.playerResponse === "Accepted";
-  const remaining = Math.max(0, Math.ceil(12 - readyCheck.timer));
+  const [liveTimer, setLiveTimer] = useState(readyCheck.timer);
+
+  useEffect(() => {
+    const syncedAt = Date.now();
+    const base = readyCheck.timer;
+    setLiveTimer(base);
+    const id = window.setInterval(() => {
+      setLiveTimer(base + (Date.now() - syncedAt) / 1000);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [readyCheck.timer]);
+
+  const remaining = Math.max(0, Math.ceil(12 - liveTimer));
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">

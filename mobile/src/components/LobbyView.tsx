@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Crown, LogOut, Play, Snowflake, UserPlus, Users, X } from "lucide-react";
 import { ROLES, formatRoleLabel, profileIconUrl, roleIconUrl } from "../data/ddragon";
 import type { MobileStrings } from "../i18n";
@@ -46,6 +46,21 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, strings, onS
     : localMember?.secondPositionPreference || "FILL";
 
   const isSearching = matchmaking !== null;
+  const [liveQueueTime, setLiveQueueTime] = useState(matchmaking?.timeInQueue ?? 0);
+
+  useEffect(() => {
+    if (!matchmaking) {
+      setLiveQueueTime(0);
+      return;
+    }
+    const syncedAt = Date.now();
+    const base = matchmaking.timeInQueue;
+    setLiveQueueTime(base);
+    const id = window.setInterval(() => {
+      setLiveQueueTime(base + (Date.now() - syncedAt) / 1000);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [matchmaking?.timeInQueue, isSearching]);
 
   // Clean League-accurate role selection (no duplicate lanes, FILL disables secondary)
   const handleSelectPrimary = (role: string) => {
@@ -334,7 +349,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, strings, onS
                   {strings.searching}
                 </p>
                 <p className="font-mono text-2xl font-bold text-[#F0E6D2]">
-                  {formatTimer(matchmaking.timeInQueue)}{" "}
+                  {formatTimer(liveQueueTime)}{" "}
                   <span className="text-xs font-normal text-[#A09B8C]">
                     / ~{formatTimer(matchmaking.estimatedQueueTime)}
                   </span>

@@ -14,7 +14,6 @@ function getInitialToken(): string {
   const urlToken = params.get("token");
   if (urlToken) {
     localStorage.setItem(TOKEN_STORAGE_KEY, urlToken);
-    // Clean URL without reloading
     const cleanUrl = window.location.pathname;
     window.history.replaceState({}, "", cleanUrl);
     return urlToken;
@@ -22,7 +21,7 @@ function getInitialToken(): string {
   return localStorage.getItem(TOKEN_STORAGE_KEY) || "";
 }
 
-export function useSocket() {
+export function useSocket(authFailedMessage: string) {
   const [token, setTokenState] = useState<string>(getInitialToken);
   const [connected, setConnected] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -30,6 +29,7 @@ export function useSocket() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const wsRef = useRef<WebSocket | null>(null);
   const toastIdRef = useRef(1);
+  const hasConnectedRef = useRef(false);
 
   const pushToast = useCallback((level: ToastItem["level"], message: string) => {
     const id = toastIdRef.current++;
@@ -45,7 +45,9 @@ export function useSocket() {
       localStorage.setItem(TOKEN_STORAGE_KEY, trimmed);
     } else {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
+      setState(null);
     }
+    hasConnectedRef.current = false;
     setAuthError(null);
     setTokenState(trimmed);
   }, []);
@@ -68,6 +70,7 @@ export function useSocket() {
 
       ws.onopen = () => {
         if (cancelled) return;
+        hasConnectedRef.current = true;
         setConnected(true);
         setAuthError(null);
       };
@@ -85,13 +88,15 @@ export function useSocket() {
         }
       };
 
-      ws.onclose = (ev) => {
+      ws.onclose = () => {
         if (cancelled) return;
         setConnected(false);
-        if (ev.code === 1006 && !state) {
-          setAuthError("Verbindung fehlgeschlagen – PIN prüfen oder Desktop-Client starten.");
+        if (!hasConnectedRef.current) {
+          // Initial auth failed (wrong PIN or server down) — show error cleanly without spam loop
+          setAuthError(authFailedMessage);
+        } else {
+          reconnectTimer = window.setTimeout(connect, 2000);
         }
-        reconnectTimer = window.setTimeout(connect, 2000);
       };
 
       ws.onerror = () => {
@@ -106,7 +111,7 @@ export function useSocket() {
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [token, pushToast]);
+  }, [token, pushToast, authFailedMessage]);
 
   const send = useCallback((cmd: ClientCommand) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {

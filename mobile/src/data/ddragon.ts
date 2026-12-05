@@ -97,7 +97,7 @@ export interface RuneIconEntry {
   iconUrl: string;
 }
 
-export async function loadDDragonData(): Promise<{
+export async function loadDDragonData(locale = "en_US"): Promise<{
   version: string;
   champions: ChampionEntry[];
   runeIcons: Record<number, RuneIconEntry>;
@@ -108,8 +108,8 @@ export async function loadDDragonData(): Promise<{
     const version = versions[0] || FALLBACK_VERSION;
 
     const [cRes, rRes] = await Promise.all([
-      fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/de_DE/champion.json`),
-      fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/de_DE/runesReforged.json`),
+      fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/${locale}/champion.json`),
+      fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/${locale}/runesReforged.json`),
     ]);
     const cJson = await cRes.json();
     const list: ChampionEntry[] = Object.values(cJson.data).map((c: any) => ({

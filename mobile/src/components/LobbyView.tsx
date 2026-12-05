@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Crown, LogOut, Play, Snowflake, UserPlus, Users, X } from "lucide-react";
 import { ROLES, formatRoleLabel, profileIconUrl, roleIconUrl } from "../data/ddragon";
+import type { MobileStrings } from "../i18n";
 import type { ClientCommand, FriendInfo, LobbyState, MatchmakingState } from "../types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
   matchmaking: MatchmakingState | null;
   friends: FriendInfo[];
   ddVersion: string;
+  strings: MobileStrings;
   onSend: (cmd: ClientCommand) => void;
 }
 
@@ -33,7 +35,7 @@ function RoleBadgeIcon({ roleId, className = "h-5 w-5" }: { roleId: string; clas
   );
 }
 
-export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Props) {
+export function LobbyView({ lobby, matchmaking, friends, ddVersion, strings, onSend }: Props) {
   const [showFriends, setShowFriends] = useState(false);
   const localMember = lobby.members.find((m) => m.isLocal) ?? lobby.members[0];
 
@@ -111,7 +113,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
           )}
           <div>
             <p className="text-[10px] font-semibold tracking-[0.2em] text-[#0AC8B9] uppercase">
-              Aktive Lobby
+              {strings.activeLobby}
             </p>
             <h2 className="font-hextech text-lg font-bold text-[#F0E6D2]">
               {lobby.queueName}
@@ -124,7 +126,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
           className="flex items-center gap-1.5 rounded border border-[#785A28]/70 bg-[#010A13]/80 px-2.5 py-1.5 text-xs text-[#A09B8C] hover:text-[#F0E6D2] disabled:opacity-40"
         >
           <LogOut className="h-3.5 w-3.5" />
-          <span>Verlassen</span>
+          <span>{strings.leave}</span>
         </button>
       </div>
 
@@ -133,11 +135,11 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
         <div className="hex-card rounded-lg p-4">
           <div className="mb-3 flex items-center justify-between">
             <span className="font-hextech text-xs font-bold tracking-wider text-[#C8AA6E]">
-              ROLLENWAHL
+              {strings.roleSelect}
             </span>
             <span className="text-[11px] font-medium text-[#A09B8C]">
               {isFillPrimary
-                ? "Auffüllen (Alle Positionen)"
+                ? strings.fillAll
                 : `${formatRoleLabel(primary)} / ${formatRoleLabel(secondary)}`}
             </span>
           </div>
@@ -146,7 +148,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
             {/* Primary Role */}
             <div>
               <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#A09B8C] uppercase">
-                Primäre Rolle
+                {strings.primaryRole}
               </p>
               <div className="grid grid-cols-6 gap-1.5">
                 {ROLES.map((r) => {
@@ -177,15 +179,12 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
             {isFillPrimary ? (
               <div className="flex items-center gap-2.5 rounded border border-[#0AC8B9]/30 bg-[#0AC8B9]/8 px-3 py-2 text-xs text-[#A09B8C]">
                 <RoleBadgeIcon roleId="FILL" className="h-4 w-4 shrink-0" />
-                <span>
-                  <strong className="text-[#F0E6D2]">Auffüllen</strong> deckt alle 5 Positionen ab
-                  — keine Zweitrolle nötig.
-                </span>
+                <span>{strings.fillNote}</span>
               </div>
             ) : (
               <div>
                 <p className="mb-2 text-[10px] font-semibold tracking-wider text-[#A09B8C] uppercase">
-                  Sekundäre Rolle
+                  {strings.secondaryRole}
                 </p>
                 <div className="grid grid-cols-6 gap-1.5">
                   {ROLES.map((r) => {
@@ -228,7 +227,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#C8AA6E]" />
             <span className="font-hextech text-xs font-bold tracking-wider text-[#C8AA6E]">
-              GRUPPE ({lobby.members.length}/5)
+              {strings.party} ({lobby.members.length}/5)
             </span>
           </div>
           <button
@@ -236,7 +235,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
             className="flex items-center gap-1 rounded border border-[#0AC8B9]/60 bg-[#0AC8B9]/15 px-2.5 py-1 text-xs font-semibold text-[#0AC8B9]"
           >
             <UserPlus className="h-3.5 w-3.5" />
-            <span>Einladen</span>
+            <span>{strings.invite}</span>
           </button>
         </div>
 
@@ -281,10 +280,10 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
         {showFriends && (
           <div className="mt-3 border-t border-[#785A28]/40 pt-3">
             <p className="mb-2 text-[11px] font-semibold tracking-wider text-[#A09B8C] uppercase">
-              Online-Freunde ({friends.length})
+              {strings.onlineFriends} ({friends.length})
             </p>
             {friends.length === 0 ? (
-              <p className="text-xs text-[#A09B8C]">Keine Freunde online.</p>
+              <p className="text-xs text-[#A09B8C]">{strings.noFriends}</p>
             ) : (
               <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
                 {friends.map((f) => (
@@ -332,7 +331,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold tracking-[0.18em] text-[#0AC8B9] uppercase">
-                  Suche Match...
+                  {strings.searching}
                 </p>
                 <p className="font-mono text-2xl font-bold text-[#F0E6D2]">
                   {formatTimer(matchmaking.timeInQueue)}{" "}
@@ -346,7 +345,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
                 className="hex-btn-danger flex items-center gap-1.5 rounded px-4 py-3 text-xs font-bold tracking-wider uppercase"
               >
                 <X className="h-4 w-4" />
-                <span>Abbrechen</span>
+                <span>{strings.cancel}</span>
               </button>
             </div>
           ) : (
@@ -356,7 +355,7 @@ export function LobbyView({ lobby, matchmaking, friends, ddVersion, onSend }: Pr
               className="hex-btn-primary font-hextech flex w-full items-center justify-center gap-2.5 rounded py-4 text-base font-bold tracking-[0.16em] uppercase disabled:opacity-40"
             >
               <Play className="h-4 w-4 fill-current" />
-              <span>Spiel finden</span>
+              <span>{strings.findMatch}</span>
             </button>
           )}
         </div>

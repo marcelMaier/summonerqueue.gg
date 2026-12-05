@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod i18n;
 mod lcu;
 mod mock;
 mod protocol;
@@ -17,10 +18,11 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
+use crate::i18n::tr;
 use crate::lcu::LcuClient;
 use crate::protocol::{AppMode, AppState, ServerMessage};
 use crate::server::{run_server, start_mdns, SharedCore};
-use crate::ui::{generate_token, LanInterface, SummonerQueueApp};
+use crate::ui::{LanInterface, SummonerQueueApp};
 
 const SERVER_PORT: u16 = 7420;
 
@@ -177,8 +179,10 @@ fn main() -> eframe::Result<()> {
     tracing_subscriber::fmt::init();
     updater::cleanup_old_binary();
 
-    let app_config = Arc::new(Mutex::new(updater::load_config()));
-    let token = generate_token();
+    let cfg_initial = updater::load_config();
+    let tray_strings = tr(cfg_initial.language);
+    let token = cfg_initial.pairing_token.clone();
+    let app_config = Arc::new(Mutex::new(cfg_initial));
     let core = SharedCore::new(token);
     let interfaces = detect_lan_interfaces();
     let primary_ip = interfaces[0].ip.clone();
@@ -186,10 +190,10 @@ fn main() -> eframe::Result<()> {
     // Keep mDNS daemon alive for the lifetime of the app
     let _mdns = start_mdns(SERVER_PORT, &primary_ip);
 
-    // Setup System Tray with Left-Click Toggle & Right-Click Menu ("Öffnen / Ausblenden", "Beenden")
+    // Setup System Tray with Left-Click Toggle & Right-Click Menu
     let tray_menu = Menu::new();
-    let toggle_item = MenuItem::new("Öffnen / Ausblenden", true, None);
-    let quit_item = MenuItem::new("Beenden", true, None);
+    let toggle_item = MenuItem::new(tray_strings.tray_toggle, true, None);
+    let quit_item = MenuItem::new(tray_strings.tray_quit, true, None);
     let toggle_id = toggle_item.id().clone();
     let quit_id = quit_item.id().clone();
     let _ = tray_menu.append(&toggle_item);

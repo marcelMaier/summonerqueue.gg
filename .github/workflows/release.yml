@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build Windows Executable
+    name: Build Windows Installer & Portable Binary
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -42,16 +42,30 @@ jobs:
         working-directory: desktop
         run: cargo build --release
 
-      - name: Package Release Asset
+      - name: Build Windows Installer (Inno Setup) & Package Assets
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_NAME -match '^v') { $env:GITHUB_REF_NAME } else { "v0.0.1" }
+          $tag = if ($env:GITHUB_REF_NAME -match '^v') { $env:GITHUB_REF_NAME } else { "v0.0.3" }
+          $ver = $tag.TrimStart('v')
           $outDir = "release-assets"
           New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-          $exeName = "SummonerQueue-$tag-windows-x64.exe"
-          Copy-Item "desktop/target/release/summonerqueue-desktop.exe" "$outDir/$exeName"
-          $hash = (Get-FileHash "$outDir/$exeName" -Algorithm SHA256).Hash
-          "$hash  $exeName" | Out-File -Encoding ascii "$outDir/SHA256SUMS.txt"
+
+          # 1. Portable executable (also used by the 1-click in-app Auto-Updater)
+          $portableName = "SummonerQueue-$tag-windows-portable.exe"
+          Copy-Item "desktop/target/release/summonerqueue-desktop.exe" "$outDir/$portableName"
+
+          # 2. Windows Installer (Start Menu, Windows Search, optional Autostart)
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "iscc" }
+          & $iscc "/DMyAppVersion=$ver" "installer\summonerqueue.iss"
+
+          # 3. SHA-256 Checksums
+          $hashes = @()
+          Get-ChildItem "$outDir\*.exe" | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+            $hashes += "$h  $($_.Name)"
+          }
+          $hashes | Out-File -Encoding ascii "$outDir/SHA256SUMS.txt"
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -62,19 +76,19 @@ jobs:
           body: |
             ## SummonerQueue ${{ github.ref_name }}
 
-            First public pre-release of the 100% local, open-source mobile companion for League of Legends.
+            100% local, open-source mobile companion for League of Legends — **no accounts, no cloud, no limits.**
 
             ### Quick Start (Windows)
-            1. Download `SummonerQueue-${{ github.ref_name }}-windows-x64.exe` below and run it.
-            2. If Windows Firewall prompts, allow access on **Private networks** (port `7420`).
-            3. Scan the QR code with your phone on the same Wi-Fi network — you're ready!
-            4. **System Tray:** Left-click the Hextech tray icon to toggle the window; right-click to quit.
+            - **Recommended:** Download **`SummonerQueue-${{ github.ref_name }}-windows-setup.exe`** (installs cleanly into Start Menu & Windows Search, optional Autostart, no admin rights required).
+            - **Portable:** Or download **`SummonerQueue-${{ github.ref_name }}-windows-portable.exe`** to run without installing.
+            - Allow **Private networks** (port `7420`) if Windows Firewall prompts, then scan the QR code with your phone on the same Wi-Fi!
 
-            ### Included Features
-            - Automatic League Client (LCU) detection + built-in **Mock Mode** for testing
-            - Lobby creation (Normal Draft, Ranked Solo/Duo, Ranked Flex), role selection & friend invites
-            - Queue start/cancel, ready check accept/decline & optional Auto-Accept
-            - Champion Select: ally/enemy picks & bans, champion search, hover/ban/lock-in, summoner spells & rune pages
+            ### Highlights
+            - **4 Languages (EN / DE / FR / ES)** with automatic system language detection
+            - **Clean Hextech Desktop UI** with Settings behind the Gear icon (`⚙`) & Windows Autostart toggle
+            - **Persistent Pairing PIN** (no re-pairing needed after restart)
+            - **Draft, Ranked, ARAM & ARAM: Mayhem** with bench swap, rerolls, official Riot role icons, and **Client Recommended Rune Pages**
           files: |
-            release-assets/SummonerQueue-*-windows-x64.exe
+            release-assets/SummonerQueue-*-windows-setup.exe
+            release-assets/SummonerQueue-*-windows-portable.exe
             release-assets/SHA256SUMS.txt

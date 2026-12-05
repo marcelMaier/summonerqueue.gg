@@ -1,13 +1,24 @@
 import { useState } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
+import { LANG_OPTIONS, type Lang, type MobileStrings } from "../i18n";
 
 interface Props {
   initialToken: string;
   error: string | null;
+  lang: Lang;
+  strings: MobileStrings;
+  onChangeLang: (lang: Lang) => void;
   onConnect: (token: string) => void;
 }
 
-export function PairingView({ initialToken, error, onConnect }: Props) {
+export function PairingView({
+  initialToken,
+  error,
+  lang,
+  strings,
+  onChangeLang,
+  onConnect,
+}: Props) {
   const [pin, setPin] = useState(initialToken);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -27,9 +38,7 @@ export function PairingView({ initialToken, error, onConnect }: Props) {
         <h1 className="font-hextech text-xl font-bold tracking-wider text-[#F0E6D2]">
           SUMMONERQUEUE
         </h1>
-        <p className="mt-1.5 text-xs text-[#A09B8C]">
-          Gib den 6-stelligen PIN aus deinem Desktop-Client ein oder scanne den QR-Code.
-        </p>
+        <p className="mt-1.5 text-xs text-[#A09B8C]">{strings.pairDesc}</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <input
@@ -53,13 +62,30 @@ export function PairingView({ initialToken, error, onConnect }: Props) {
             disabled={!pin.trim()}
             className="hex-btn-primary font-hextech w-full rounded py-3.5 text-sm font-bold tracking-widest uppercase disabled:opacity-40"
           >
-            Verbinden
+            {strings.connectBtn}
           </button>
         </form>
 
-        <div className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-[#A09B8C]">
+        <div className="mt-5 flex items-center justify-center gap-1.5">
+          {LANG_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChangeLang(opt.id)}
+              className={`rounded border px-2 py-1 text-[10px] font-semibold uppercase ${
+                lang === opt.id
+                  ? "border-[#0AC8B9] bg-[#0AC8B9]/20 text-[#F0E6D2]"
+                  : "border-[#785A28]/40 bg-[#010A13] text-[#A09B8C]"
+              }`}
+            >
+              {opt.id}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-[#A09B8C]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#0AC8B9]" />
-          <span>100% lokal im WLAN • Keine Cloud</span>
+          <span>{strings.localFooter}</span>
         </div>
       </div>
     </div>

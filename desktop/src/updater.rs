@@ -1,19 +1,38 @@
 use std::path::PathBuf;
 
+use rand::Rng;
 use serde::{Deserialize, Serialize};
+
+use crate::i18n::Lang;
 
 const REPO_LATEST_RELEASE_API: &str =
     "https://api.github.com/repos/marcelMaier/summonerqueue.gg/releases/latest";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
+    #[serde(default = "default_true")]
     pub auto_check_updates: bool,
+    #[serde(default = "generate_token")]
+    pub pairing_token: String,
+    #[serde(default = "Lang::detect_system")]
+    pub language: Lang,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+pub fn generate_token() -> String {
+    let mut rng = rand::thread_rng();
+    format!("{:06}", rng.gen_range(100_000..999_999))
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             auto_check_updates: true,
+            pairing_token: generate_token(),
+            language: Lang::detect_system(),
         }
     }
 }
@@ -29,10 +48,18 @@ pub fn load_config() -> AppConfig {
     let Some(path) = config_path() else {
         return AppConfig::default();
     };
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+    if let Ok(content) = std::fs::read_to_string(&path) {
+        if let Ok(mut cfg) = serde_json::from_str::<AppConfig>(&content) {
+            if cfg.pairing_token.trim().is_empty() {
+                cfg.pairing_token = generate_token();
+                save_config(&cfg);
+            }
+            return cfg;
+        }
+    }
+    let cfg = AppConfig::default();
+    save_config(&cfg);
+    cfg
 }
 
 pub fn save_config(cfg: &AppConfig) {
@@ -44,6 +71,90 @@ pub fn save_config(cfg: &AppConfig) {
             let _ = std::fs::write(path, json);
         }
     }
+}
+
+/// Pure Win32 Registry autostart check (HKCU\Software\Microsoft\Windows\CurrentVersion\Run)
+#[cfg(windows)]
+pub fn is_autostart_enabled() -> bool {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER, KEY_READ};
+
+    unsafe {
+        let mut hkey = HKEY::default();
+        if RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+            0,
+            KEY_READ,
+            &mut hkey,
+        )
+        .is_ok()
+        {
+            let exists = RegQueryValueExW(hkey, w!("SummonerQueue"), None, None, None, None).is_ok();
+            let _ = RegCloseKey(hkey);
+            return exists;
+        }
+    }
+    false
+}
+
+#[cfg(not(windows))]
+pub fn is_autostart_enabled() -> bool {
+    false
+}
+
+/// Enables or disables Windows Autostart cleanly via HKCU\...\Run (no admin, no shell commands)
+#[cfg(windows)]
+pub fn set_autostart_enabled(enabled: bool) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::w;
+    use windows::Win32::System::Registry::{
+        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
+        KEY_WRITE, REG_SZ,
+    };
+
+    unsafe {
+        let mut hkey = HKEY::default();
+        if RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+            0,
+            KEY_WRITE,
+            &mut hkey,
+        )
+        .is_err()
+        {
+            return false;
+        }
+
+        let ok = if enabled {
+            if let Ok(exe) = std::env::current_exe() {
+                let cmd = format!("\"{}\"", exe.display());
+                let wide: Vec<u16> = std::ffi::OsStr::new(&cmd)
+                    .encode_wide()
+                    .chain(std::iter::once(0))
+                    .collect();
+                let bytes = std::slice::from_raw_parts(
+                    wide.as_ptr() as *const u8,
+                    wide.len() * std::mem::size_of::<u16>(),
+                );
+                RegSetValueExW(hkey, w!("SummonerQueue"), 0, REG_SZ, Some(bytes)).is_ok()
+            } else {
+                false
+            }
+        } else {
+            let _ = RegDeleteValueW(hkey, w!("SummonerQueue"));
+            true
+        };
+
+        let _ = RegCloseKey(hkey);
+        ok
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_autostart_enabled(_enabled: bool) -> bool {
+    false
 }
 
 /// Removes the renamed `.exe.old` left over from a previous in-place update.
@@ -102,11 +213,13 @@ pub async fn check_for_update() -> Option<UpdateInfo> {
     let current = env!("CARGO_PKG_VERSION");
 
     if is_newer(&latest, current) {
+        // Prefer portable/standalone binary (not setup installer) for in-place replacement
         let download_url = release
             .assets
-            .into_iter()
-            .find(|a| a.name.ends_with(".exe"))
-            .map(|a| a.browser_download_url);
+            .iter()
+            .find(|a| a.name.ends_with(".exe") && !a.name.to_lowercase().contains("setup"))
+            .or_else(|| release.assets.iter().find(|a| a.name.ends_with(".exe")))
+            .map(|a| a.browser_download_url.clone());
 
         Some(UpdateInfo {
             version: release.tag_name,
@@ -118,66 +231,59 @@ pub async fn check_for_update() -> Option<UpdateInfo> {
     }
 }
 
-/// Defender-friendly in-place Windows update:
-/// Downloads the new `.exe` next to the current binary, validates its PE header,
-/// renames the running `.exe` to `.exe.old`, moves the new `.exe` into place,
-/// and relaunches cleanly without any shell/PowerShell/batch scripts.
 pub async fn download_and_install(download_url: &str) -> Result<(), String> {
     let current_exe =
-        std::env::current_exe().map_err(|e| format!("Pfad nicht ermittelbar: {e}"))?;
+        std::env::current_exe().map_err(|e| format!("Executable path error: {e}"))?;
     let parent = current_exe
         .parent()
-        .ok_or_else(|| "Ungültiger Programm-Pfad".to_string())?;
+        .ok_or_else(|| "Invalid executable directory".to_string())?;
 
     let client = reqwest::Client::builder()
         .user_agent(concat!("SummonerQueue/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(120))
         .build()
-        .map_err(|e| format!("HTTP-Client Fehler: {e}"))?;
+        .map_err(|e| format!("HTTP client error: {e}"))?;
 
     let resp = client
         .get(download_url)
         .send()
         .await
-        .map_err(|e| format!("Download fehlgeschlagen: {e}"))?;
+        .map_err(|e| format!("Download failed: {e}"))?;
 
     if !resp.status().is_success() {
-        return Err(format!("GitHub Download HTTP {}", resp.status()));
+        return Err(format!("GitHub HTTP {}", resp.status()));
     }
 
     let bytes = resp
         .bytes()
         .await
-        .map_err(|e| format!("Daten konnten nicht gelesen werden: {e}"))?;
+        .map_err(|e| format!("Failed reading bytes: {e}"))?;
 
-    // Verify PE ("MZ") header and reasonable binary size
     if bytes.len() < 100_000 || &bytes[..2] != b"MZ" {
-        return Err("Heruntergeladene Datei ist keine gültige Windows-Anwendung.".into());
+        return Err("Downloaded file is not a valid Windows executable.".into());
     }
 
     let new_path = parent.join("SummonerQueue.update.exe");
     let old_path = current_exe.with_extension("exe.old");
 
     std::fs::write(&new_path, &bytes)
-        .map_err(|e| format!("Schreiben fehlgeschlagen (Ordner schreibgeschützt?): {e}"))?;
+        .map_err(|e| format!("Write failed (folder read-only?): {e}"))?;
 
     if old_path.exists() {
         let _ = std::fs::remove_file(&old_path);
     }
 
-    // Rename running executable (allowed on Windows!) and swap in the new binary
     std::fs::rename(&current_exe, &old_path)
-        .map_err(|e| format!("Alte Version konnte nicht ersetzt werden: {e}"))?;
+        .map_err(|e| format!("Could not swap old binary: {e}"))?;
 
     if let Err(e) = std::fs::rename(&new_path, &current_exe) {
         let _ = std::fs::rename(&old_path, &current_exe);
-        return Err(format!("Neue Version konnte nicht aktiviert werden: {e}"));
+        return Err(format!("Could not activate new binary: {e}"));
     }
 
-    // Relaunch updated binary and exit current process
     std::process::Command::new(&current_exe)
         .spawn()
-        .map_err(|e| format!("Neustart fehlgeschlagen: {e}"))?;
+        .map_err(|e| format!("Restart failed: {e}"))?;
 
     std::process::exit(0);
 }

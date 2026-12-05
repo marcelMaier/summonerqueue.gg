@@ -9,6 +9,7 @@ import {
   type ChampionEntry,
   type RuneIconEntry,
 } from "../data/ddragon";
+import type { MobileStrings } from "../i18n";
 import type { ChampSelectState, ClientCommand, RunePage } from "../types";
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   champions: ChampionEntry[];
   runeIcons: Record<number, RuneIconEntry>;
   ddVersion: string;
+  strings: MobileStrings;
   onSend: (cmd: ClientCommand) => void;
 }
 
@@ -26,6 +28,7 @@ export function ChampSelectView({
   champions,
   runeIcons,
   ddVersion,
+  strings,
   onSend,
 }: Props) {
   const isAram = champSelect.benchEnabled;
@@ -165,7 +168,7 @@ export function ChampSelectView({
             <div className="flex items-center gap-1.5 text-[#38BDF8]">
               <Snowflake className="h-3.5 w-3.5" />
               <span className="font-hextech text-[11px] font-bold tracking-wider uppercase">
-                Verfügbare Bank ({champSelect.benchChampionIds.length})
+                {strings.benchTitle} ({champSelect.benchChampionIds.length})
               </span>
             </div>
             <button
@@ -174,14 +177,14 @@ export function ChampSelectView({
               className="flex items-center gap-1.5 rounded border border-[#0AC8B9] bg-[#0AC8B9]/18 px-2.5 py-1 text-[11px] font-bold text-[#F0E6D2] transition active:scale-95 disabled:border-[#785A28]/40 disabled:bg-[#010A13]/60 disabled:text-[#A09B8C]"
             >
               <Dices className="h-3.5 w-3.5 text-[#0AC8B9]" />
-              <span>Neu würfeln ({champSelect.rerollsRemaining})</span>
+              <span>
+                {strings.reroll} ({champSelect.rerollsRemaining})
+              </span>
             </button>
           </div>
 
           {champSelect.benchChampionIds.length === 0 ? (
-            <p className="text-[11px] text-[#A09B8C]">
-              Noch keine Champions auf der Bank — würfle neu oder tausche mit deinem Team.
-            </p>
+            <p className="text-[11px] text-[#A09B8C]">{strings.benchEmpty}</p>
           ) : (
             <div className="flex gap-2 overflow-x-auto pb-1">
               {champSelect.benchChampionIds.map((cid) => {
@@ -334,7 +337,7 @@ export function ChampSelectView({
             }`}
           >
             <Swords className="h-3.5 w-3.5" />
-            <span>Champions</span>
+            <span>{strings.champions}</span>
           </button>
           <button
             onClick={() => setTab("loadout")}
@@ -345,7 +348,7 @@ export function ChampSelectView({
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Spells & Runen</span>
+            <span>{strings.spellsRunes}</span>
           </button>
         </div>
       )}
@@ -359,7 +362,7 @@ export function ChampSelectView({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Champion suchen..."
+              placeholder={strings.searchChamp}
               className="w-full rounded border border-[#785A28]/70 bg-[#091428] py-2 pr-3 pl-9 text-sm text-[#F0E6D2] placeholder-[#A09B8C]/60 focus:border-[#0AC8B9] focus:outline-none"
             />
           </div>
@@ -398,7 +401,7 @@ export function ChampSelectView({
           {/* Summoner Spells */}
           <div className="hex-card rounded-lg p-4">
             <p className="font-hextech mb-3 text-xs font-bold tracking-wider text-[#C8AA6E]">
-              BESCHWÖRERZAUBER
+              {strings.summonerSpells}
             </p>
             <div className="grid grid-cols-2 gap-3">
               {[
@@ -456,9 +459,9 @@ export function ChampSelectView({
             <div className="hex-card rounded-lg border-[#0AC8B9]/40 p-4">
               <div className="mb-3 flex items-center justify-between">
                 <p className="font-hextech text-xs font-bold tracking-wider text-[#0AC8B9]">
-                  EMPFOHLENE RUNEN (CLIENT)
+                  {strings.recommendedRunes}
                 </p>
-                <span className="text-[10px] text-[#A09B8C]">1-Tap übernehmen</span>
+                <span className="text-[10px] text-[#A09B8C]">{strings.oneTapApply}</span>
               </div>
               <div className="space-y-2">
                 {champSelect.recommendedRunes.map((rec, idx) => {
@@ -518,7 +521,7 @@ export function ChampSelectView({
                         </p>
                       </div>
                       <span className="rounded border border-[#0AC8B9]/50 bg-[#0AC8B9]/15 px-2 py-1 text-[10px] font-bold text-[#0AC8B9]">
-                        Wählen
+                        {strings.apply}
                       </span>
                     </button>
                   );
@@ -530,7 +533,7 @@ export function ChampSelectView({
           {/* Own Rune Pages */}
           <div className="hex-card rounded-lg p-4">
             <p className="font-hextech mb-3 text-xs font-bold tracking-wider text-[#C8AA6E]">
-              DEINE RUNENSEITEN
+              {strings.yourRunePages}
             </p>
             <div className="space-y-2">
               {runePages.map((page) => {
@@ -612,8 +615,8 @@ export function ChampSelectView({
               }`}
             >
               {isBanning
-                ? `${activeChamp?.name ?? "Champion"} bannen`
-                : `${activeChamp?.name ?? "Champion"} einloggen`}
+                ? `${strings.banAction} ${activeChamp?.name ?? "Champion"}`
+                : `${strings.lockAction} ${activeChamp?.name ?? "Champion"}`}
             </button>
           </div>
         </div>

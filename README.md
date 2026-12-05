@@ -28,13 +28,13 @@ Many League of Legends mobile companion apps put daily limits or paywalls on fea
 
 ## Quick Start (Windows)
 
-1. Download the latest **`SummonerQueue-vX.X.X-windows-x64.exe`** from **[GitHub Releases](https://github.com/marcelMaier/summonerqueue.gg/releases/latest)**.
-2. Run the `.exe` (single portable binary — no installer required).
+1. Download **`SummonerQueue-vX.X.X-windows-setup.exe`** (Windows Installer with Start Menu, Windows Search & optional Autostart — no admin rights needed) or the portable `.exe` from **[GitHub Releases](https://github.com/marcelMaier/summonerqueue.gg/releases/latest)**.
+2. Launch SummonerQueue.
    * If Windows Firewall prompts on first launch, allow access on **Private networks** (port `7420`).
-3. Scan the **QR code** with your phone on the same Wi-Fi network (and optionally tap *"Add to Home Screen"* in your mobile browser for a full-screen app experience).
-4. **System Tray controls:**
-   * **Left-click** the Hextech tray icon to show/hide the window.
-   * **Right-click → Beenden / Quit** to exit SummonerQueue completely.
+3. Scan the **QR code** with your phone on the same Wi-Fi network (your pairing PIN is saved automatically, so you only pair once!).
+4. **System Tray & Settings (`⚙`):**
+   * **Left-click** the Hextech tray icon to show/hide the window; **right-click → Quit** to exit.
+   * Click the **Gear icon (`⚙`)** to change language (**English, Deutsch, Français, Español**), toggle **Start with Windows**, switch network adapters, or enable **Mock Mode**.
 
 ---
 

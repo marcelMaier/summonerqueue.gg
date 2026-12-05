@@ -1,7 +1,9 @@
 import { Flame, Shield, Snowflake, Swords, Trophy } from "lucide-react";
+import type { MobileStrings } from "../i18n";
 import type { ClientCommand } from "../types";
 
 interface Props {
+  strings: MobileStrings;
   onSend: (cmd: ClientCommand) => void;
 }
 
@@ -56,7 +58,7 @@ const ARAM_MODES = [
   },
 ];
 
-export function ModeSelectView({ onSend }: Props) {
+export function ModeSelectView({ strings, onSend }: Props) {
   const renderCard = (m: (typeof RIFT_MODES)[number]) => {
     const Icon = m.icon;
     return (
@@ -89,10 +91,10 @@ export function ModeSelectView({ onSend }: Props) {
     <div className="flex flex-1 flex-col gap-5 px-4 py-5 pb-8">
       <div className="text-center">
         <p className="text-[10px] font-bold tracking-[0.22em] text-[#0AC8B9] uppercase">
-          Spielmodus wählen
+          {strings.chooseMode}
         </p>
         <h2 className="font-hextech mt-1 text-2xl font-bold text-[#F0E6D2]">
-          LOBBY ERSTELLEN
+          {strings.createLobby}
         </h2>
       </div>
 
@@ -100,7 +102,7 @@ export function ModeSelectView({ onSend }: Props) {
       <section className="space-y-2.5">
         <div className="flex items-center gap-2 px-0.5">
           <span className="font-hextech text-[11px] font-bold tracking-widest text-[#C8AA6E] uppercase">
-            Kluft der Beschwörer
+            {strings.summonersRift}
           </span>
           <div className="h-px flex-1 bg-gradient-to-r from-[#785A28]/70 to-transparent" />
         </div>
@@ -111,7 +113,7 @@ export function ModeSelectView({ onSend }: Props) {
       <section className="space-y-2.5">
         <div className="flex items-center gap-2 px-0.5">
           <span className="font-hextech text-[11px] font-bold tracking-widest text-[#38BDF8] uppercase">
-            Heulende Schlucht
+            {strings.howlingAbyss}
           </span>
           <div className="h-px flex-1 bg-gradient-to-r from-[#38BDF8]/50 to-transparent" />
         </div>

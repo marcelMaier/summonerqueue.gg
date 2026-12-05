@@ -32,6 +32,7 @@ pub struct SharedCore {
     pub mode: RwLock<AppMode>,
     pub auto_accept: RwLock<bool>,
     pub token: RwLock<String>,
+    pub server_bind_failed: RwLock<bool>,
     pub connected_clients: AtomicUsize,
     pub tx: broadcast::Sender<ServerMessage>,
     pub mock: RwLock<MockEngine>,
@@ -46,6 +47,7 @@ impl SharedCore {
             mode: RwLock::new(AppMode::Live),
             auto_accept: RwLock::new(false),
             token: RwLock::new(token),
+            server_bind_failed: RwLock::new(false),
             connected_clients: AtomicUsize::new(0),
             tx,
             mock: RwLock::new(MockEngine::new(false)),
@@ -159,12 +161,18 @@ pub async fn run_server(core: Arc<SharedCore>, port: u16) {
         .route("/api/health", get(|| async { "ok" }))
         .fallback(static_handler)
         .layer(CorsLayer::permissive())
-        .with_state(core);
+        .with_state(core.clone());
 
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     tracing::info!("SummonerQueue Server läuft auf http://{addr}");
-    if let Ok(listener) = tokio::net::TcpListener::bind(addr).await {
-        let _ = axum::serve(listener, app).await;
+    match tokio::net::TcpListener::bind(addr).await {
+        Ok(listener) => {
+            let _ = axum::serve(listener, app).await;
+        }
+        Err(err) => {
+            tracing::error!("Port {port} bind failed: {err}");
+            *core.server_bind_failed.write().await = true;
+        }
     }
 }
 

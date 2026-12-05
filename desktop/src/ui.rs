@@ -9,9 +9,9 @@ use eframe::egui::{
     Rounding, Sense, Shape, Stroke, TextureHandle, TextureOptions, Vec2, ViewportCommand,
 };
 use qrcode::QrCode;
-use rand::Rng;
 
-use crate::protocol::{AppMode, ClientCommand, GamePhase};
+use crate::i18n::{tr, Lang};
+use crate::protocol::{AppMode, ClientCommand};
 use crate::server::SharedCore;
 use crate::updater::{self, AppConfig, UpdateState};
 use crate::{set_window_visible, WindowHandle};
@@ -46,6 +46,8 @@ pub struct SummonerQueueApp {
     is_visible: Arc<AtomicBool>,
     app_config: Arc<Mutex<AppConfig>>,
     update_state: Arc<Mutex<UpdateState>>,
+    autostart_enabled: bool,
+    show_settings: bool,
     qr_texture: Option<TextureHandle>,
     qr_cached_url: String,
     started_at: Instant,
@@ -92,6 +94,8 @@ impl SummonerQueueApp {
             is_visible,
             app_config,
             update_state,
+            autostart_enabled: updater::is_autostart_enabled(),
+            show_settings: false,
             qr_texture: None,
             qr_cached_url: String::new(),
             started_at: Instant::now(),
@@ -166,7 +170,6 @@ impl eframe::App for SummonerQueueApp {
     }
 
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        // Intercept OS close (Alt+F4) -> hide to tray instead of killing server
         if ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             self.hide_to_tray(ctx);
@@ -186,12 +189,16 @@ impl eframe::App for SummonerQueueApp {
         let t = self.started_at.elapsed().as_secs_f32();
         let pulse = (t * 2.0).sin() * 0.5 + 0.5;
 
-        let (state, token, connected_clients) = {
+        let (state, token, connected_clients, bind_failed) = {
             let s = self.core.state.blocking_read().clone();
-            let t = self.core.token.blocking_read().clone();
+            let tok = self.core.token.blocking_read().clone();
             let c = self.core.connected_clients.load(Ordering::Relaxed);
-            (s, t, c)
+            let bf = *self.core.server_bind_failed.blocking_read();
+            (s, tok, c, bf)
         };
+
+        let lang = self.app_config.lock().unwrap().language;
+        let s = tr(lang);
 
         let url = self.current_url(&token);
         self.ensure_qr(ctx, &url);
@@ -202,7 +209,7 @@ impl eframe::App for SummonerQueueApp {
                 let full_rect = ui.max_rect();
                 let painter = ui.painter();
 
-                // 1. Authentic Chamfered Hextech Frame + Smooth Gradient + Subtle Floating Dust
+                // 1. Chamfered Hextech Frame + Smooth Gradient + Floating Dust
                 paint_hextech_shell(painter, full_rect, t);
 
                 // 2. Draggable Hextech Titlebar
@@ -213,7 +220,7 @@ impl eframe::App for SummonerQueueApp {
                 );
                 let drag_rect = Rect::from_min_size(
                     title_rect.min,
-                    Vec2::new(title_rect.width() - 78.0, title_rect.height()),
+                    Vec2::new(title_rect.width() - 108.0, title_rect.height()),
                 );
                 if ui
                     .interact(drag_rect, ui.id().with("hex_drag"), Sense::drag())
@@ -222,7 +229,6 @@ impl eframe::App for SummonerQueueApp {
                     ctx.send_viewport_cmd(ViewportCommand::StartDrag);
                 }
 
-                // Metallic Gold Divider with animated Hextech light sheen sweep
                 paint_sheen_divider(
                     painter,
                     full_rect.left() + 14.0,
@@ -231,7 +237,6 @@ impl eframe::App for SummonerQueueApp {
                     t,
                 );
 
-                // Animated Hextech Emblem
                 paint_hextech_emblem(
                     painter,
                     Pos2::new(title_rect.left() + 26.0, title_rect.center().y),
@@ -250,12 +255,12 @@ impl eframe::App for SummonerQueueApp {
                 painter.text(
                     Pos2::new(title_rect.left() + 178.0, title_rect.center().y + 0.5),
                     Align2::LEFT_CENTER,
-                    "v0.0.2",
+                    concat!("v", env!("CARGO_PKG_VERSION")),
                     FontId::proportional(10.5),
                     GOLD_MID,
                 );
 
-                // Crisp Vector Window Buttons (Hide to Tray)
+                // Crisp Vector Titlebar Buttons: Gear (Settings), Minimize, Close
                 let close_rect = Rect::from_center_size(
                     Pos2::new(title_rect.right() - 22.0, title_rect.center().y),
                     Vec2::new(26.0, 24.0),
@@ -264,19 +269,40 @@ impl eframe::App for SummonerQueueApp {
                     Pos2::new(title_rect.right() - 52.0, title_rect.center().y),
                     Vec2::new(26.0, 24.0),
                 );
+                let gear_rect = Rect::from_center_size(
+                    Pos2::new(title_rect.right() - 84.0, title_rect.center().y),
+                    Vec2::new(26.0, 24.0),
+                );
 
+                if paint_vector_gear_btn(ui, gear_rect, self.show_settings) {
+                    self.show_settings = !self.show_settings;
+                }
                 if paint_vector_min_btn(ui, min_rect) || paint_vector_close_btn(ui, close_rect) {
                     self.hide_to_tray(ctx);
                 }
 
-                // 3. Main Content Area (High-Contrast Solid Panels)
+                // 3. Main Content Area
                 let content_rect = Rect::from_min_max(
                     Pos2::new(full_rect.left() + 18.0, title_rect.bottom() + 14.0),
                     Pos2::new(full_rect.right() - 18.0, full_rect.bottom() - 14.0),
                 );
 
                 ui.allocate_new_ui(egui::UiBuilder::new().max_rect(content_rect), |ui| {
-                    // Update Banner (if newer GitHub Release exists, Downloading, or Error)
+                    // Port conflict warning banner (if another instance already uses 7420)
+                    if bind_failed {
+                        Frame::none()
+                            .fill(Color32::from_rgba_unmultiplied(209, 54, 57, 30))
+                            .stroke(Stroke::new(1.0, CRIMSON))
+                            .rounding(Rounding::same(4.0))
+                            .inner_margin(Margin::symmetric(12.0, 8.0))
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.label(RichText::new(s.port_in_use).size(11.5).color(GOLD_BRIGHT));
+                            });
+                        ui.add_space(10.0);
+                    }
+
+                    // Update Banner
                     let cur_upd = self.update_state.lock().unwrap().clone();
                     match cur_upd {
                         UpdateState::Available(upd) => {
@@ -289,22 +315,20 @@ impl eframe::App for SummonerQueueApp {
                                     ui.set_width(ui.available_width());
                                     ui.horizontal(|ui| {
                                         ui.label(
-                                            RichText::new(format!("Update verfügbar: {}", upd.version))
-                                                .size(11.5)
-                                                .color(CYAN_HEX)
-                                                .strong(),
+                                            RichText::new(format!(
+                                                "{}: {}",
+                                                s.update_available, upd.version
+                                            ))
+                                            .size(11.5)
+                                            .color(CYAN_HEX)
+                                            .strong(),
                                         );
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                            if ui.button("GitHub").clicked() {
-                                                ui.ctx().open_url(egui::OpenUrl::new_tab(
-                                                    upd.html_url.clone(),
-                                                ));
-                                            }
                                             if let Some(dl_url) = upd.download_url.clone() {
                                                 if ui
                                                     .add(
                                                         egui::Button::new(
-                                                            RichText::new("Jetzt updaten")
+                                                            RichText::new(s.update_now)
                                                                 .size(11.0)
                                                                 .strong()
                                                                 .color(BG_VOID),
@@ -334,7 +358,7 @@ impl eframe::App for SummonerQueueApp {
                                 });
                             ui.add_space(10.0);
                         }
-                        UpdateState::Downloading(ver) => {
+                        UpdateState::Downloading(_) => {
                             Frame::none()
                                 .fill(BG_PANEL)
                                 .stroke(Stroke::new(1.0, CYAN_HEX))
@@ -343,11 +367,9 @@ impl eframe::App for SummonerQueueApp {
                                 .show(ui, |ui| {
                                     ui.set_width(ui.available_width());
                                     ui.label(
-                                        RichText::new(format!(
-                                            "Lade Update {ver} herunter und starte neu..."
-                                        ))
-                                        .size(11.5)
-                                        .color(CYAN_HEX),
+                                        RichText::new(s.downloading_update)
+                                            .size(11.5)
+                                            .color(CYAN_HEX),
                                     );
                                 });
                             ui.add_space(10.0);
@@ -360,222 +382,88 @@ impl eframe::App for SummonerQueueApp {
                                 .inner_margin(Margin::symmetric(12.0, 7.0))
                                 .show(ui, |ui| {
                                     ui.set_width(ui.available_width());
-                                    ui.label(
-                                        RichText::new(format!("Update-Fehler: {err}"))
-                                            .size(11.0)
-                                            .color(CRIMSON),
-                                    );
+                                    ui.label(RichText::new(err).size(11.0).color(CRIMSON));
                                 });
                             ui.add_space(10.0);
                         }
                         UpdateState::Idle => {}
                     }
 
-                    // Status Panel (Solid dark surface -> razor-sharp readability!)
-                    Frame::none()
-                        .fill(BG_PANEL)
-                        .stroke(Stroke::new(1.0, GOLD_BORDER))
-                        .rounding(Rounding::same(4.0))
-                        .inner_margin(Margin::symmetric(12.0, 10.0))
-                        .show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                let (dot_r, _) = ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
-                                let dot_col = if state.lcu_connected { CYAN_HEX } else { GOLD_DEEP };
-                                ui.painter().circle_stroke(
-                                    dot_r.center(),
-                                    5.5 + pulse * 1.8,
-                                    Stroke::new(
-                                        1.0,
-                                        Color32::from_rgba_unmultiplied(
-                                            dot_col.r(),
-                                            dot_col.g(),
-                                            dot_col.b(),
-                                            (140.0 * (1.0 - pulse * 0.6)) as u8,
-                                        ),
-                                    ),
-                                );
-                                ui.painter().circle_filled(dot_r.center(), 3.8, dot_col);
-
-                                ui.vertical(|ui| {
-                                    if let Some(ref sum) = state.summoner {
-                                        ui.label(
-                                            RichText::new(format!("{}#{}", sum.display_name, sum.tag_line))
-                                                .size(14.0)
-                                                .color(GOLD_BRIGHT)
-                                                .strong(),
-                                        );
-                                        ui.label(
-                                            RichText::new(format!(
-                                                "League verbunden  •  Phase: {:?}",
-                                                state.phase
-                                            ))
-                                            .size(11.0)
-                                            .color(CYAN_HEX),
-                                        );
-                                    } else {
-                                        ui.label(
-                                            RichText::new("Warte auf League Client...")
-                                                .size(13.5)
-                                                .color(GOLD_BRIGHT)
-                                                .strong(),
-                                        );
-                                        ui.label(
-                                            RichText::new("Starte LoL oder aktiviere den Mock-Modus")
-                                                .size(11.0)
-                                                .color(TEXT_MUTED),
-                                        );
-                                    }
-                                });
-
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    let is_mock = state.mode == AppMode::Mock;
-                                    let label = if is_mock { "MOCK-MODUS" } else { "LIVE-MODUS" };
-                                    let accent = if is_mock { CYAN_HEX } else { GOLD_MID };
-                                    if ui
-                                        .add(
-                                            egui::Button::new(
-                                                RichText::new(label).size(10.5).strong().color(accent),
-                                            )
-                                            .fill(BG_VOID)
-                                            .stroke(Stroke::new(1.0, accent))
-                                            .rounding(Rounding::same(3.0)),
-                                        )
-                                        .clicked()
-                                    {
-                                        let next =
-                                            if is_mock { AppMode::Live } else { AppMode::Mock };
-                                        let core = self.core.clone();
-                                        self.rt.spawn(async move {
-                                            core.set_mode(next).await;
-                                        });
-                                    }
-                                });
-                            });
-
-                            ui.add_space(8.0);
-                            ui.separator();
-                            ui.add_space(4.0);
-
-                            ui.horizontal(|ui| {
-                                ui.label(
-                                    RichText::new(format!("Verbundene Handys: {connected_clients}"))
-                                        .size(11.5)
-                                        .color(if connected_clients > 0 {
-                                            CYAN_HEX
-                                        } else {
-                                            TEXT_MUTED
-                                        }),
-                                );
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    let mut auto = state.auto_accept;
-                                    if ui
-                                        .checkbox(
-                                            &mut auto,
-                                            RichText::new("Auto-Accept")
-                                                .size(11.5)
-                                                .color(GOLD_BRIGHT),
-                                        )
-                                        .changed()
-                                    {
-                                        let core = self.core.clone();
-                                        self.rt.spawn(async move {
-                                            core.handle_command(ClientCommand::SetAutoAccept {
-                                                enabled: auto,
-                                            })
-                                            .await;
-                                        });
-                                    }
-
-                                    let mut auto_upd =
-                                        self.app_config.lock().unwrap().auto_check_updates;
-                                    if ui
-                                        .checkbox(
-                                            &mut auto_upd,
-                                            RichText::new("Auto-Update")
-                                                .size(11.5)
-                                                .color(TEXT_MUTED),
-                                        )
-                                        .changed()
-                                    {
-                                        let mut cfg = self.app_config.lock().unwrap();
-                                        cfg.auto_check_updates = auto_upd;
-                                        updater::save_config(&cfg);
-                                        if !auto_upd {
-                                            *self.update_state.lock().unwrap() = UpdateState::Idle;
-                                        } else {
-                                            let slot = self.update_state.clone();
-                                            self.rt.spawn(async move {
-                                                if let Some(info) =
-                                                    updater::check_for_update().await
-                                                {
-                                                    *slot.lock().unwrap() =
-                                                        UpdateState::Available(info);
-                                                }
-                                            });
-                                        }
-                                    }
-                                });
-                            });
+                    if self.show_settings {
+                        // ================= SETTINGS VIEW =================
+                        ui.horizontal(|ui| {
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new(s.back).size(11.5).color(GOLD_MID),
+                                    )
+                                    .fill(BG_SURFACE)
+                                    .stroke(Stroke::new(1.0, GOLD_BORDER))
+                                    .rounding(Rounding::same(3.0)),
+                                )
+                                .clicked()
+                            {
+                                self.show_settings = false;
+                            }
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new(s.settings_title)
+                                    .size(13.0)
+                                    .color(GOLD_BRIGHT)
+                                    .strong(),
+                            );
                         });
 
-                    ui.add_space(12.0);
+                        ui.add_space(12.0);
 
-                    // QR Code Pedestal Panel
-                    Frame::none()
-                        .fill(BG_PANEL)
-                        .stroke(Stroke::new(1.0, GOLD_BORDER))
-                        .rounding(Rounding::same(4.0))
-                        .inner_margin(Margin::same(14.0))
-                        .show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.vertical_centered(|ui| {
-                                ui.label(
-                                    RichText::new("MIT SMARTPHONE KOPPELN")
-                                        .size(11.5)
-                                        .color(GOLD_MID)
-                                        .strong(),
-                                );
-                                ui.add_space(10.0);
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            // Language & Network Card
+                            Frame::none()
+                                .fill(BG_PANEL)
+                                .stroke(Stroke::new(1.0, GOLD_BORDER))
+                                .rounding(Rounding::same(4.0))
+                                .inner_margin(Margin::same(14.0))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
 
-                                if let Some(ref tex) = self.qr_texture {
-                                    let qr_size = Vec2::splat(198.0);
-                                    let (qr_rect, _) = ui.allocate_exact_size(qr_size, Sense::hover());
-                                    let frame_rect = qr_rect.expand(6.0);
-                                    ui.painter().rect_filled(frame_rect, Rounding::same(2.0), BG_VOID);
-                                    ui.painter().rect_stroke(
-                                        frame_rect,
-                                        Rounding::same(2.0),
-                                        Stroke::new(1.0, GOLD_BORDER),
+                                    ui.label(RichText::new(s.language).size(11.5).color(GOLD_MID));
+                                    ui.add_space(4.0);
+                                    egui::ComboBox::from_id_salt("lang_select")
+                                        .width(ui.available_width())
+                                        .selected_text(
+                                            RichText::new(lang.label())
+                                                .size(12.0)
+                                                .color(GOLD_BRIGHT),
+                                        )
+                                        .show_ui(ui, |ui| {
+                                            for opt in Lang::ALL {
+                                                if ui
+                                                    .selectable_label(lang == opt, opt.label())
+                                                    .clicked()
+                                                {
+                                                    let mut cfg = self.app_config.lock().unwrap();
+                                                    cfg.language = opt;
+                                                    updater::save_config(&cfg);
+                                                }
+                                            }
+                                        });
+
+                                    ui.add_space(12.0);
+                                    ui.label(
+                                        RichText::new(s.network_adapter).size(11.5).color(GOLD_MID),
                                     );
-                                    paint_corner_brackets(
-                                        ui.painter(),
-                                        frame_rect.expand(2.0),
-                                        12.0,
-                                        Stroke::new(1.8, GOLD_MID),
-                                    );
-                                    ui.painter().image(
-                                        tex.id(),
-                                        qr_rect,
-                                        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
-                                        Color32::WHITE,
-                                    );
-                                }
-
-                                ui.add_space(12.0);
-
-                                // Network Adapter Selector + mDNS Switch
-                                ui.horizontal(|ui| {
+                                    ui.add_space(4.0);
                                     let current_label = if self.use_mdns_url {
                                         "summonerqueue.local (mDNS)".to_string()
-                                    } else if let Some(iface) = self.interfaces.get(self.selected_iface) {
+                                    } else if let Some(iface) =
+                                        self.interfaces.get(self.selected_iface)
+                                    {
                                         format!("{} ({})", iface.ip, iface.name)
                                     } else {
                                         "127.0.0.1".to_string()
                                     };
-
-                                    egui::ComboBox::from_id_salt("net_adapter")
-                                        .width(ui.available_width() - 8.0)
+                                    egui::ComboBox::from_id_salt("net_adapter_settings")
+                                        .width(ui.available_width())
                                         .selected_text(
                                             RichText::new(current_label)
                                                 .size(11.5)
@@ -583,8 +471,8 @@ impl eframe::App for SummonerQueueApp {
                                         )
                                         .show_ui(ui, |ui| {
                                             for (idx, iface) in self.interfaces.iter().enumerate() {
-                                                let selected =
-                                                    !self.use_mdns_url && self.selected_iface == idx;
+                                                let selected = !self.use_mdns_url
+                                                    && self.selected_iface == idx;
                                                 let text = format!("{}  ({})", iface.ip, iface.name);
                                                 if ui.selectable_label(selected, text).clicked() {
                                                     self.use_mdns_url = false;
@@ -601,108 +489,385 @@ impl eframe::App for SummonerQueueApp {
                                                 self.use_mdns_url = true;
                                             }
                                         });
-                                });
 
-                                ui.add_space(6.0);
-                                ui.label(
-                                    RichText::new(&url)
-                                        .monospace()
-                                        .size(11.0)
-                                        .color(CYAN_HEX),
-                                );
-
-                                ui.add_space(10.0);
-                                ui.columns(2, |cols| {
-                                    cols[0].vertical_centered_justified(|ui| {
-                                        let copied = self
-                                            .copied_until
-                                            .map(|u| Instant::now() < u)
-                                            .unwrap_or(false);
-                                        let txt = if copied { "Kopiert!" } else { "URL kopieren" };
-                                        if ui
-                                            .add(
-                                                egui::Button::new(
-                                                    RichText::new(txt).size(11.5).color(GOLD_BRIGHT),
+                                    ui.add_space(12.0);
+                                    ui.horizontal(|ui| {
+                                        ui.label(
+                                            RichText::new(format!("{}:", s.pin_label))
+                                                .size(11.5)
+                                                .color(GOLD_MID),
+                                        );
+                                        ui.label(
+                                            RichText::new(&token)
+                                                .monospace()
+                                                .size(13.0)
+                                                .color(CYAN_HEX)
+                                                .strong(),
+                                        );
+                                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                            if ui
+                                                .add(
+                                                    egui::Button::new(
+                                                        RichText::new(s.new_pin)
+                                                            .size(11.0)
+                                                            .color(GOLD_BRIGHT),
+                                                    )
+                                                    .fill(BG_SURFACE)
+                                                    .stroke(Stroke::new(1.0, GOLD_BORDER))
+                                                    .rounding(Rounding::same(3.0)),
                                                 )
-                                                .fill(BG_SURFACE)
-                                                .stroke(Stroke::new(1.0, GOLD_BORDER))
-                                                .rounding(Rounding::same(3.0)),
-                                            )
-                                            .clicked()
-                                        {
-                                            ui.ctx().copy_text(url.clone());
-                                            self.copied_until =
-                                                Some(Instant::now() + Duration::from_secs(2));
-                                        }
-                                    });
-                                    cols[1].vertical_centered_justified(|ui| {
-                                        if ui
-                                            .add(
-                                                egui::Button::new(
-                                                    RichText::new("Neuer PIN")
-                                                        .size(11.5)
-                                                        .color(GOLD_MID),
-                                                )
-                                                .fill(BG_SURFACE)
-                                                .stroke(Stroke::new(1.0, GOLD_BORDER))
-                                                .rounding(Rounding::same(3.0)),
-                                            )
-                                            .clicked()
-                                        {
-                                            let new_token = generate_token();
-                                            *self.core.token.blocking_write() = new_token;
-                                        }
+                                                .clicked()
+                                            {
+                                                let new_token = updater::generate_token();
+                                                *self.core.token.blocking_write() =
+                                                    new_token.clone();
+                                                let mut cfg = self.app_config.lock().unwrap();
+                                                cfg.pairing_token = new_token;
+                                                updater::save_config(&cfg);
+                                            }
+                                        });
                                     });
                                 });
-                            });
+
+                            ui.add_space(10.0);
+
+                            // Behavior & System Card
+                            Frame::none()
+                                .fill(BG_PANEL)
+                                .stroke(Stroke::new(1.0, GOLD_BORDER))
+                                .rounding(Rounding::same(4.0))
+                                .inner_margin(Margin::same(14.0))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+
+                                    if ui
+                                        .checkbox(
+                                            &mut self.autostart_enabled,
+                                            RichText::new(s.autostart)
+                                                .size(12.0)
+                                                .color(GOLD_BRIGHT),
+                                        )
+                                        .changed()
+                                    {
+                                        if !updater::set_autostart_enabled(self.autostart_enabled) {
+                                            self.autostart_enabled = updater::is_autostart_enabled();
+                                        }
+                                    }
+
+                                    ui.add_space(6.0);
+                                    let mut auto_acc = state.auto_accept;
+                                    if ui
+                                        .checkbox(
+                                            &mut auto_acc,
+                                            RichText::new(s.auto_accept)
+                                                .size(12.0)
+                                                .color(GOLD_BRIGHT),
+                                        )
+                                        .changed()
+                                    {
+                                        let core = self.core.clone();
+                                        self.rt.spawn(async move {
+                                            core.handle_command(ClientCommand::SetAutoAccept {
+                                                enabled: auto_acc,
+                                            })
+                                            .await;
+                                        });
+                                    }
+
+                                    ui.add_space(6.0);
+                                    ui.horizontal(|ui| {
+                                        let mut auto_upd =
+                                            self.app_config.lock().unwrap().auto_check_updates;
+                                        if ui
+                                            .checkbox(
+                                                &mut auto_upd,
+                                                RichText::new(s.auto_update)
+                                                    .size(12.0)
+                                                    .color(GOLD_BRIGHT),
+                                            )
+                                            .changed()
+                                        {
+                                            let mut cfg = self.app_config.lock().unwrap();
+                                            cfg.auto_check_updates = auto_upd;
+                                            updater::save_config(&cfg);
+                                            if !auto_upd {
+                                                *self.update_state.lock().unwrap() =
+                                                    UpdateState::Idle;
+                                            }
+                                        }
+                                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                            if ui.button(s.check_updates_now).clicked() {
+                                                let slot = self.update_state.clone();
+                                                self.rt.spawn(async move {
+                                                    if let Some(info) =
+                                                        updater::check_for_update().await
+                                                    {
+                                                        *slot.lock().unwrap() =
+                                                            UpdateState::Available(info);
+                                                    }
+                                                });
+                                            }
+                                        });
+                                    });
+                                });
+
+                            ui.add_space(10.0);
+
+                            // Mode Card (Live vs Mock)
+                            Frame::none()
+                                .fill(BG_PANEL)
+                                .stroke(Stroke::new(1.0, GOLD_BORDER))
+                                .rounding(Rounding::same(4.0))
+                                .inner_margin(Margin::same(14.0))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.label(RichText::new(s.mode_label).size(11.5).color(GOLD_MID));
+                                    ui.add_space(6.0);
+                                    ui.horizontal(|ui| {
+                                        let is_live = state.mode == AppMode::Live;
+                                        if ui.selectable_label(is_live, s.live_mode).clicked()
+                                            && !is_live
+                                        {
+                                            let core = self.core.clone();
+                                            self.rt.spawn(async move {
+                                                core.set_mode(AppMode::Live).await;
+                                            });
+                                        }
+                                        if ui.selectable_label(!is_live, s.mock_mode).clicked()
+                                            && is_live
+                                        {
+                                            let core = self.core.clone();
+                                            self.rt.spawn(async move {
+                                                core.set_mode(AppMode::Mock).await;
+                                            });
+                                        }
+                                    });
+                                });
                         });
-
-                    // Mock Controls
-                    if state.mode == AppMode::Mock {
-                        ui.add_space(10.0);
+                    } else {
+                        // ================= CLEAN MAIN VIEW =================
                         Frame::none()
                             .fill(BG_PANEL)
-                            .stroke(Stroke::new(1.0, CYAN_HEX))
+                            .stroke(Stroke::new(1.0, GOLD_BORDER))
                             .rounding(Rounding::same(4.0))
-                            .inner_margin(Margin::symmetric(12.0, 8.0))
+                            .inner_margin(Margin::symmetric(14.0, 12.0))
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
                                 ui.horizontal(|ui| {
-                                    ui.label(
-                                        RichText::new("Mock-Steuerung")
-                                            .size(11.5)
-                                            .color(CYAN_HEX)
-                                            .strong(),
+                                    let (dot_r, _) =
+                                        ui.allocate_exact_size(Vec2::splat(14.0), Sense::hover());
+                                    let dot_col =
+                                        if state.lcu_connected { CYAN_HEX } else { GOLD_DEEP };
+                                    ui.painter().circle_stroke(
+                                        dot_r.center(),
+                                        5.5 + pulse * 1.8,
+                                        Stroke::new(
+                                            1.0,
+                                            Color32::from_rgba_unmultiplied(
+                                                dot_col.r(),
+                                                dot_col.g(),
+                                                dot_col.b(),
+                                                (140.0 * (1.0 - pulse * 0.6)) as u8,
+                                            ),
+                                        ),
                                     );
-                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                        if ui.button("Reset").clicked() {
-                                            let core = self.core.clone();
-                                            self.rt.spawn(async move {
-                                                core.handle_command(ClientCommand::MockReset).await;
-                                            });
-                                        }
-                                        if ui.button("Nächste Phase").clicked() {
-                                            let core = self.core.clone();
-                                            self.rt.spawn(async move {
-                                                core.handle_command(ClientCommand::MockAdvance)
-                                                    .await;
-                                            });
+                                    ui.painter().circle_filled(dot_r.center(), 3.8, dot_col);
+
+                                    ui.vertical(|ui| {
+                                        if let Some(ref sum) = state.summoner {
+                                            ui.label(
+                                                RichText::new(format!(
+                                                    "{}#{}",
+                                                    sum.display_name, sum.tag_line
+                                                ))
+                                                .size(14.5)
+                                                .color(GOLD_BRIGHT)
+                                                .strong(),
+                                            );
+                                            ui.label(
+                                                RichText::new(format!(
+                                                    "{}  •  {:?}",
+                                                    s.league_connected, state.phase
+                                                ))
+                                                .size(11.0)
+                                                .color(CYAN_HEX),
+                                            );
+                                        } else {
+                                            ui.label(
+                                                RichText::new(s.waiting_for_lol)
+                                                    .size(13.5)
+                                                    .color(GOLD_BRIGHT)
+                                                    .strong(),
+                                            );
+                                            ui.label(
+                                                RichText::new(s.waiting_sub)
+                                                    .size(10.5)
+                                                    .color(TEXT_MUTED),
+                                            );
                                         }
                                     });
                                 });
+
+                                ui.add_space(8.0);
+                                ui.separator();
+                                ui.add_space(4.0);
+
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "{}: {connected_clients}",
+                                            s.phones_connected
+                                        ))
+                                        .size(11.5)
+                                        .color(if connected_clients > 0 {
+                                            CYAN_HEX
+                                        } else {
+                                            TEXT_MUTED
+                                        }),
+                                    );
+                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        let badge = if state.mode == AppMode::Mock {
+                                            "MOCK"
+                                        } else {
+                                            "LIVE"
+                                        };
+                                        let col = if state.mode == AppMode::Mock {
+                                            CYAN_HEX
+                                        } else {
+                                            GOLD_MID
+                                        };
+                                        ui.label(
+                                            RichText::new(format!("PIN: {token}  •  {badge}"))
+                                                .monospace()
+                                                .size(11.0)
+                                                .color(col),
+                                        );
+                                    });
+                                });
                             });
+
+                        ui.add_space(14.0);
+
+                        // Clean QR Code Pedestal Card
+                        Frame::none()
+                            .fill(BG_PANEL)
+                            .stroke(Stroke::new(1.0, GOLD_BORDER))
+                            .rounding(Rounding::same(4.0))
+                            .inner_margin(Margin::same(16.0))
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.vertical_centered(|ui| {
+                                    ui.label(
+                                        RichText::new(s.pair_title)
+                                            .size(11.5)
+                                            .color(GOLD_MID)
+                                            .strong(),
+                                    );
+                                    ui.add_space(12.0);
+
+                                    if let Some(ref tex) = self.qr_texture {
+                                        let qr_size = Vec2::splat(214.0);
+                                        let (qr_rect, _) =
+                                            ui.allocate_exact_size(qr_size, Sense::hover());
+                                        let frame_rect = qr_rect.expand(6.0);
+                                        ui.painter().rect_filled(
+                                            frame_rect,
+                                            Rounding::same(2.0),
+                                            BG_VOID,
+                                        );
+                                        ui.painter().rect_stroke(
+                                            frame_rect,
+                                            Rounding::same(2.0),
+                                            Stroke::new(1.0, GOLD_BORDER),
+                                        );
+                                        paint_corner_brackets(
+                                            ui.painter(),
+                                            frame_rect.expand(2.0),
+                                            13.0,
+                                            Stroke::new(1.8, GOLD_MID),
+                                        );
+                                        ui.painter().image(
+                                            tex.id(),
+                                            qr_rect,
+                                            Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                                            Color32::WHITE,
+                                        );
+                                    }
+
+                                    ui.add_space(14.0);
+                                    ui.label(
+                                        RichText::new(&url)
+                                            .monospace()
+                                            .size(11.0)
+                                            .color(CYAN_HEX),
+                                    );
+
+                                    ui.add_space(10.0);
+                                    let copied = self
+                                        .copied_until
+                                        .map(|u| Instant::now() < u)
+                                        .unwrap_or(false);
+                                    let txt = if copied { s.copied } else { s.copy_url };
+                                    if ui
+                                        .add_sized(
+                                            Vec2::new(180.0, 30.0),
+                                            egui::Button::new(
+                                                RichText::new(txt).size(12.0).color(GOLD_BRIGHT),
+                                            )
+                                            .fill(BG_SURFACE)
+                                            .stroke(Stroke::new(1.0, GOLD_BORDER))
+                                            .rounding(Rounding::same(3.0)),
+                                        )
+                                        .clicked()
+                                    {
+                                        ui.ctx().copy_text(url.clone());
+                                        self.copied_until =
+                                            Some(Instant::now() + Duration::from_secs(2));
+                                    }
+                                });
+                            });
+
+                        // Compact Mock Controls (only when Mock Mode is active)
+                        if state.mode == AppMode::Mock {
+                            ui.add_space(10.0);
+                            Frame::none()
+                                .fill(BG_PANEL)
+                                .stroke(Stroke::new(1.0, CYAN_HEX))
+                                .rounding(Rounding::same(4.0))
+                                .inner_margin(Margin::symmetric(12.0, 8.0))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.horizontal(|ui| {
+                                        ui.label(
+                                            RichText::new(s.mock_controls)
+                                                .size(11.5)
+                                                .color(CYAN_HEX)
+                                                .strong(),
+                                        );
+                                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                            if ui.button(s.reset).clicked() {
+                                                let core = self.core.clone();
+                                                self.rt.spawn(async move {
+                                                    core.handle_command(ClientCommand::MockReset)
+                                                        .await;
+                                                });
+                                            }
+                                            if ui.button(s.next_phase).clicked() {
+                                                let core = self.core.clone();
+                                                self.rt.spawn(async move {
+                                                    core.handle_command(ClientCommand::MockAdvance)
+                                                        .await;
+                                                });
+                                            }
+                                        });
+                                    });
+                                });
+                        }
                     }
 
                     // Footer
                     ui.with_layout(Layout::bottom_up(Align::Center), |ui| {
-                        let hint = if state.phase == GamePhase::Disconnected
-                            && state.mode == AppMode::Live
-                        {
-                            "System-Tray: Rechtsklick zum Beenden • Oben LIVE/MOCK umschalten"
-                        } else {
-                            "System-Tray aktiv • Rechtsklick auf Tray-Icon zum Beenden"
-                        };
-                        ui.label(RichText::new(hint).size(10.5).color(TEXT_MUTED));
+                        ui.label(RichText::new(s.footer_tray).size(10.5).color(TEXT_MUTED));
                     });
                 });
             });
@@ -726,14 +891,12 @@ fn paint_hextech_shell(painter: &egui::Painter, rect: Rect, t: f32) {
     let cut = 12.0;
     let outer_pts = chamfered_polygon(rect.shrink(1.0), cut);
 
-    // 1. Solid deep base polygon
     painter.add(Shape::convex_polygon(
         outer_pts.clone(),
         BG_VOID,
         Stroke::NONE,
     ));
 
-    // 2. Smooth vertex-colored linear gradient (ZERO banding!)
     let inner = rect.shrink(2.0);
     let mut mesh = Mesh::default();
     let tl = Pos2::new(inner.left() + cut, inner.top());
@@ -748,7 +911,6 @@ fn paint_hextech_shell(painter: &egui::Painter, rect: Rect, t: f32) {
     mesh.indices.extend_from_slice(&[0, 1, 2, 0, 2, 3]);
     painter.add(Shape::mesh(mesh));
 
-    // 3. Delicate floating Hextech dust motes along the edges (subtle, never blocking text)
     for i in 0..14 {
         let seed = i as f32 * 1.618_034;
         let speed = 0.045 + (i % 4) as f32 * 0.015;
@@ -771,7 +933,6 @@ fn paint_hextech_shell(painter: &egui::Painter, rect: Rect, t: f32) {
         painter.circle_filled(Pos2::new(x, y), r, col);
     }
 
-    // 4. Crisp double metallic Hextech Gold Frame
     painter.add(Shape::closed_line(outer_pts, Stroke::new(1.5, GOLD_BORDER)));
     let inner_pts = chamfered_polygon(rect.shrink(4.5), cut - 2.0);
     painter.add(Shape::closed_line(
@@ -785,8 +946,6 @@ fn paint_sheen_divider(painter: &egui::Painter, x0: f32, x1: f32, y: f32, t: f32
         [Pos2::new(x0, y), Pos2::new(x1, y)],
         Stroke::new(1.0, Color32::from_rgba_unmultiplied(120, 90, 40, 160)),
     );
-
-    // Smooth metallic sheen sweeping across the gold divider every ~4.5 seconds
     let cycle = (t * 0.22) % 1.0;
     if cycle < 0.45 {
         let p = cycle / 0.45;
@@ -795,20 +954,14 @@ fn paint_sheen_divider(painter: &egui::Painter, x0: f32, x1: f32, y: f32, t: f32
         let half_w = 48.0;
         let a = (p * PI).sin();
         painter.line_segment(
-            [
-                Pos2::new((cx - half_w).max(x0), y),
-                Pos2::new((cx + half_w).min(x1), y),
-            ],
+            [Pos2::new((cx - half_w).max(x0), y), Pos2::new((cx + half_w).min(x1), y)],
             Stroke::new(
                 1.6,
                 Color32::from_rgba_unmultiplied(240, 230, 210, (a * 165.0) as u8),
             ),
         );
         painter.line_segment(
-            [
-                Pos2::new((cx - 14.0).max(x0), y),
-                Pos2::new((cx + 14.0).min(x1), y),
-            ],
+            [Pos2::new((cx - 14.0).max(x0), y), Pos2::new((cx + 14.0).min(x1), y)],
             Stroke::new(
                 2.0,
                 Color32::from_rgba_unmultiplied(10, 200, 185, (a * 180.0) as u8),
@@ -855,6 +1008,37 @@ fn paint_corner_brackets(painter: &egui::Painter, rect: Rect, len: f32, stroke: 
     painter.line_segment([br, br + Vec2::new(0.0, -len)], stroke);
 }
 
+fn paint_vector_gear_btn(ui: &mut egui::Ui, rect: Rect, active: bool) -> bool {
+    let resp = ui.interact(rect, ui.id().with("btn_gear"), Sense::click());
+    if active || resp.hovered() {
+        ui.painter().rect_filled(
+            rect,
+            Rounding::same(3.0),
+            if active {
+                Color32::from_rgba_unmultiplied(10, 200, 185, 40)
+            } else {
+                Color32::from_rgba_unmultiplied(200, 170, 110, 40)
+            },
+        );
+    }
+    let col = if active {
+        CYAN_HEX
+    } else if resp.hovered() {
+        GOLD_BRIGHT
+    } else {
+        GOLD_MID
+    };
+    let c = rect.center();
+    ui.painter().circle_stroke(c, 4.0, Stroke::new(1.5, col));
+    for i in 0..8 {
+        let a = (i as f32) * TAU / 8.0;
+        let p0 = Pos2::new(c.x + a.cos() * 4.5, c.y + a.sin() * 4.5);
+        let p1 = Pos2::new(c.x + a.cos() * 6.8, c.y + a.sin() * 6.8);
+        ui.painter().line_segment([p0, p1], Stroke::new(1.5, col));
+    }
+    resp.clicked()
+}
+
 fn paint_vector_min_btn(ui: &mut egui::Ui, rect: Rect) -> bool {
     let resp = ui.interact(rect, ui.id().with("btn_min"), Sense::click());
     if resp.hovered() {
@@ -894,9 +1078,4 @@ fn paint_vector_close_btn(ui: &mut egui::Ui, rect: Rect) -> bool {
         Stroke::new(1.5, col),
     );
     resp.clicked()
-}
-
-pub fn generate_token() -> String {
-    let mut rng = rand::thread_rng();
-    format!("{:06}", rng.gen_range(100_000..999_999))
 }

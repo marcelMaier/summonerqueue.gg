@@ -1,7 +1,7 @@
 # SummonerQueue
 
-> **Open-source, 100% local mobile companion for League of Legends.**  
-> Create lobbies, invite friends, start queues, accept ready checks, ban & pick champions, and swap summoner spells & runes straight from your phone on your local Wi-Fi. **No accounts. No cloud. No artificial limits.**
+> **Need to grab a drink, hit the bathroom, step out for a quick smoke, or just leave your desk for a minute — while your friends are already annoyed waiting for you to queue up?**  
+> With **SummonerQueue**, that's no longer a problem. Control your entire League of Legends pre-game flow comfortably from your phone over your local Wi-Fi: accept the ready check, create lobbies, invite friends, ban & lock in your champion, swap ARAM bench picks, and set your spells & runes. **100% local, open-source — no accounts, no cloud, no artificial limits.**
 
 [![Latest Release](https://img.shields.io/github/v/release/marcelMaier/summonerqueue.gg?style=flat-square&color=0AC8B9&label=Download)](https://github.com/marcelMaier/summonerqueue.gg/releases/latest)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-C8AA6E.svg?style=flat-square)](./LICENSE)

@@ -15,6 +15,7 @@ export const FALLBACK_VERSION = "15.1.1";
 
 export const SUMMONER_SPELLS: SummonerSpellEntry[] = [
   { id: 4, key: "SummonerFlash", name: "Flash" },
+  { id: 32, key: "SummonerSnowball", name: "Mark (ARAM)" },
   { id: 14, key: "SummonerDot", name: "Ignite" },
   { id: 12, key: "SummonerTeleport", name: "Teleport" },
   { id: 11, key: "SummonerSmite", name: "Smite" },
@@ -26,13 +27,39 @@ export const SUMMONER_SPELLS: SummonerSpellEntry[] = [
 ];
 
 export const ROLES = [
-  { id: "TOP", label: "Top", short: "TOP" },
-  { id: "JUNGLE", label: "Jungle", short: "JGL" },
-  { id: "MIDDLE", label: "Mid", short: "MID" },
-  { id: "BOTTOM", label: "Bot", short: "BOT" },
-  { id: "UTILITY", label: "Support", short: "SUP" },
-  { id: "FILL", label: "Fill", short: "FILL" },
+  { id: "TOP", label: "Top", short: "TOP", cdragon: "top" },
+  { id: "JUNGLE", label: "Jungle", short: "JGL", cdragon: "jungle" },
+  { id: "MIDDLE", label: "Mid", short: "MID", cdragon: "middle" },
+  { id: "BOTTOM", label: "Bot", short: "BOT", cdragon: "bottom" },
+  { id: "UTILITY", label: "Support", short: "SUP", cdragon: "utility" },
+  { id: "FILL", label: "Auffüllen", short: "FILL", cdragon: "fill" },
 ];
+
+export function roleIconUrl(roleId: string): string | null {
+  const upper = roleId.toUpperCase();
+  const map: Record<string, string> = {
+    TOP: "top",
+    JUNGLE: "jungle",
+    MIDDLE: "middle",
+    MID: "middle",
+    BOTTOM: "bottom",
+    BOT: "bottom",
+    ADC: "bottom",
+    UTILITY: "utility",
+    SUPPORT: "utility",
+    FILL: "fill",
+  };
+  const key = map[upper];
+  if (!key) return null;
+  return `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-clash/global/default/assets/images/position-selector/positions/icon-position-${key}.png`;
+}
+
+export function formatRoleLabel(roleId: string): string {
+  const found = ROLES.find((r) => r.id === roleId.toUpperCase());
+  if (found) return found.label;
+  if (!roleId || roleId === "UNSELECTED") return "—";
+  return roleId;
+}
 
 export const RUNE_TREES: Record<number, { name: string; color: string }> = {
   8000: { name: "Präzision", color: "#C8AA6E" },
@@ -65,18 +92,25 @@ export const FALLBACK_CHAMPIONS: ChampionEntry[] = [
   { id: 238, key: "Zed", name: "Zed", tags: ["Assassin"] },
 ];
 
+export interface RuneIconEntry {
+  name: string;
+  iconUrl: string;
+}
+
 export async function loadDDragonData(): Promise<{
   version: string;
   champions: ChampionEntry[];
+  runeIcons: Record<number, RuneIconEntry>;
 }> {
   try {
     const vRes = await fetch("https://ddragon.leagueoflegends.com/api/versions.json");
     const versions: string[] = await vRes.json();
     const version = versions[0] || FALLBACK_VERSION;
 
-    const cRes = await fetch(
-      `https://ddragon.leagueoflegends.com/cdn/${version}/data/de_DE/champion.json`
-    );
+    const [cRes, rRes] = await Promise.all([
+      fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/de_DE/champion.json`),
+      fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/de_DE/runesReforged.json`),
+    ]);
     const cJson = await cRes.json();
     const list: ChampionEntry[] = Object.values(cJson.data).map((c: any) => ({
       id: Number(c.key),
@@ -85,9 +119,33 @@ export async function loadDDragonData(): Promise<{
       tags: c.tags || [],
     }));
     list.sort((a, b) => a.name.localeCompare(b.name, "de"));
-    return { version, champions: list };
+
+    const runeIcons: Record<number, RuneIconEntry> = {};
+    if (rRes.ok) {
+      const trees: any[] = await rRes.json();
+      for (const tree of trees) {
+        if (tree.id && tree.icon) {
+          runeIcons[Number(tree.id)] = {
+            name: tree.name || "",
+            iconUrl: `https://ddragon.leagueoflegends.com/cdn/img/${tree.icon}`,
+          };
+        }
+        for (const slot of tree.slots || []) {
+          for (const rune of slot.runes || []) {
+            if (rune.id && rune.icon) {
+              runeIcons[Number(rune.id)] = {
+                name: rune.name || "",
+                iconUrl: `https://ddragon.leagueoflegends.com/cdn/img/${rune.icon}`,
+              };
+            }
+          }
+        }
+      }
+    }
+
+    return { version, champions: list, runeIcons };
   } catch {
-    return { version: FALLBACK_VERSION, champions: FALLBACK_CHAMPIONS };
+    return { version: FALLBACK_VERSION, champions: FALLBACK_CHAMPIONS, runeIcons: {} };
   }
 }
 

@@ -39,6 +39,7 @@ export interface LobbyMember {
 export interface LobbyState {
   queueId: number;
   queueName: string;
+  showPositionSelector: boolean;
   canStartActivity: boolean;
   isCustom: boolean;
   members: LobbyMember[];
@@ -83,6 +84,14 @@ export interface ChampSelectAction {
   isInProgress: boolean;
 }
 
+export interface RecommendedRunePage {
+  title: string;
+  keystoneId: number;
+  primaryStyleId: number;
+  subStyleId: number;
+  selectedPerkIds: number[];
+}
+
 export interface ChampSelectState {
   phase: string;
   timeRemainingMs: number;
@@ -93,6 +102,10 @@ export interface ChampSelectState {
   currentAction: ChampSelectAction | null;
   spell1Id: number;
   spell2Id: number;
+  benchEnabled: boolean;
+  benchChampionIds: number[];
+  rerollsRemaining: number;
+  recommendedRunes: RecommendedRunePage[];
 }
 
 export interface RunePage {
@@ -137,5 +150,14 @@ export type ClientCommand =
   | { type: "lock_action"; actionId: number; championId: number }
   | { type: "set_summoner_spells"; spell1Id: number; spell2Id: number }
   | { type: "select_rune_page"; pageId: number }
+  | {
+      type: "apply_recommended_rune";
+      name: string;
+      primaryStyleId: number;
+      subStyleId: number;
+      selectedPerkIds: number[];
+    }
+  | { type: "reroll" }
+  | { type: "bench_swap"; championId: number }
   | { type: "mock_advance" }
   | { type: "mock_reset" };

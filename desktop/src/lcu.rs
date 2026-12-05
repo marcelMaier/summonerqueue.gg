@@ -4,9 +4,9 @@ use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION};
 use serde_json::{json, Value};
 
 use crate::protocol::{
-    queue_name_from_id, AppMode, AppState, ChampSelectAction, ChampSelectBans, ChampSelectPlayer,
-    ChampSelectState, ClientCommand, FriendInfo, GamePhase, LobbyMember, LobbyState,
-    MatchmakingState, ReadyCheckState, RunePage, SummonerInfo,
+    is_aram_queue, queue_name_from_id, AppMode, AppState, ChampSelectAction, ChampSelectBans,
+    ChampSelectPlayer, ChampSelectState, ClientCommand, FriendInfo, GamePhase, LobbyMember,
+    LobbyState, MatchmakingState, ReadyCheckState, RecommendedRunePage, RunePage, SummonerInfo,
 };
 
 #[derive(Debug, Clone)]
@@ -196,6 +196,9 @@ impl LcuClient {
         let val = self.get_json("/lol-lobby/v2/lobby").await?;
         let queue_id = val["gameConfig"]["queueId"].as_i64().unwrap_or(400);
         let is_custom = val["gameConfig"]["isCustom"].as_bool().unwrap_or(false);
+        let show_position_selector = val["gameConfig"]["showPositionSelector"]
+            .as_bool()
+            .unwrap_or(!is_aram_queue(queue_id));
         let can_start = val["canStartActivity"].as_bool().unwrap_or(true);
 
         let members = val["members"]
@@ -241,6 +244,7 @@ impl LcuClient {
         Some(LobbyState {
             queue_id,
             queue_name: queue_name_from_id(queue_id),
+            show_position_selector,
             can_start_activity: can_start,
             is_custom,
             members,
@@ -358,6 +362,47 @@ impl LcuClient {
                 .unwrap_or_default(),
         };
 
+        let bench_enabled = val["benchEnabled"].as_bool().unwrap_or(false);
+        let rerolls_remaining = val["rerollsRemaining"].as_i64().unwrap_or(0);
+        let mut bench_champion_ids: Vec<i64> = val["benchChampions"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v["championId"].as_i64().or_else(|| v.as_i64()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if bench_champion_ids.is_empty() {
+            bench_champion_ids = val["benchChampionIds"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|v| v.as_i64()).collect())
+                .unwrap_or_default();
+        }
+
+        let local_champ_id = my_team
+            .iter()
+            .find(|p| p.is_local)
+            .map(|p| {
+                if p.champion_id > 0 {
+                    p.champion_id
+                } else {
+                    p.champion_pick_intent
+                }
+            })
+            .unwrap_or(0);
+        let local_pos = my_team
+            .iter()
+            .find(|p| p.is_local)
+            .map(|p| p.assigned_position.clone())
+            .unwrap_or_default();
+
+        let recommended_runes = if local_champ_id > 0 {
+            self.fetch_recommended_runes(local_champ_id, &local_pos, bench_enabled)
+                .await
+        } else {
+            Vec::new()
+        };
+
         Some(ChampSelectState {
             phase,
             time_remaining_ms,
@@ -368,7 +413,62 @@ impl LcuClient {
             current_action,
             spell1_id,
             spell2_id,
+            bench_enabled,
+            bench_champion_ids,
+            rerolls_remaining,
+            recommended_runes,
         })
+    }
+
+    async fn fetch_recommended_runes(
+        &self,
+        champion_id: i64,
+        position: &str,
+        is_aram: bool,
+    ) -> Vec<RecommendedRunePage> {
+        let map_id = if is_aram { 12 } else { 11 };
+        let pos = if is_aram || position.is_empty() {
+            "NONE"
+        } else {
+            position
+        };
+        let path = format!(
+            "/lol-perks/v1/recommended-pages/champion/{champion_id}/position/{pos}/map/{map_id}"
+        );
+        let Some(val) = self.get_json(&path).await else {
+            return Vec::new();
+        };
+        let Some(arr) = val.as_array() else {
+            return Vec::new();
+        };
+        arr.iter()
+            .take(3)
+            .filter_map(|r| {
+                let primary_style_id = r["primaryPerkStyleId"].as_i64()?;
+                let sub_style_id = r["secondaryPerkStyleId"].as_i64()?;
+                let perks: Vec<i64> = r["perks"]
+                    .as_array()
+                    .map(|a| a.iter().filter_map(|p| p["id"].as_i64()).collect())
+                    .unwrap_or_default();
+                let keystone_id = r["keystone"]["id"]
+                    .as_i64()
+                    .or_else(|| perks.first().copied())
+                    .unwrap_or(0);
+                let title = r["keystone"]["name"]
+                    .as_str()
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| r["title"].as_str().filter(|s| !s.is_empty()))
+                    .unwrap_or("Empfohlene Runen")
+                    .to_string();
+                Some(RecommendedRunePage {
+                    title,
+                    keystone_id,
+                    primary_style_id,
+                    sub_style_id,
+                    selected_perk_ids: perks,
+                })
+            })
+            .collect()
     }
 
     async fn fetch_rune_pages(&self) -> Vec<RunePage> {
@@ -515,6 +615,64 @@ impl LcuClient {
                 )
                 .await?;
                 Ok(Some("Runenseite gewechselt".into()))
+            }
+            ClientCommand::ApplyRecommendedRune {
+                name,
+                primary_style_id,
+                sub_style_id,
+                selected_perk_ids,
+            } => {
+                let pages = self.fetch_rune_pages().await;
+                let target = pages
+                    .iter()
+                    .find(|p| p.current && p.is_editable)
+                    .or_else(|| pages.iter().find(|p| p.is_editable));
+
+                let body = json!({
+                    "name": format!("SQ: {name}"),
+                    "primaryStyleId": primary_style_id,
+                    "subStyleId": sub_style_id,
+                    "selectedPerkIds": selected_perk_ids,
+                    "current": true
+                });
+
+                if let Some(page) = target {
+                    self.send_json(
+                        reqwest::Method::PUT,
+                        &format!("/lol-perks/v1/pages/{}", page.id),
+                        Some(body),
+                    )
+                    .await?;
+                    let _ = self
+                        .send_json(
+                            reqwest::Method::PUT,
+                            "/lol-perks/v1/currentpage",
+                            Some(json!(page.id)),
+                        )
+                        .await;
+                } else {
+                    self.send_json(reqwest::Method::POST, "/lol-perks/v1/pages", Some(body))
+                        .await?;
+                }
+                Ok(Some(format!("Empfohlene Runen ({name}) übernommen!")))
+            }
+            ClientCommand::Reroll => {
+                self.send_json(
+                    reqwest::Method::POST,
+                    "/lol-champ-select/v1/session/my-selection/reroll",
+                    None,
+                )
+                .await?;
+                Ok(Some("Champion neu gewürfelt!".into()))
+            }
+            ClientCommand::BenchSwap { champion_id } => {
+                self.send_json(
+                    reqwest::Method::POST,
+                    &format!("/lol-champ-select/v1/session/bench/swap/{champion_id}"),
+                    None,
+                )
+                .await?;
+                Ok(Some("Champion von der Bank getauscht!".into()))
             }
             ClientCommand::SetAutoAccept { .. }
             | ClientCommand::MockAdvance

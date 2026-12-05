@@ -1,6 +1,6 @@
 [package]
 name = "summonerqueue-desktop"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
 description = "Lightweight local Rust desktop bridge & Hextech UI for SummonerQueue"
 license = "AGPL-3.0-only"

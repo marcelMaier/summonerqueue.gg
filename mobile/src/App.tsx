@@ -12,17 +12,20 @@ import {
   loadDDragonData,
   profileIconUrl,
   type ChampionEntry,
+  type RuneIconEntry,
 } from "./data/ddragon";
 
 export function App() {
   const { token, setToken, connected, authError, state, toasts, send } = useSocket();
   const [ddVersion, setDdVersion] = useState(FALLBACK_VERSION);
   const [champions, setChampions] = useState<ChampionEntry[]>(FALLBACK_CHAMPIONS);
+  const [runeIcons, setRuneIcons] = useState<Record<number, RuneIconEntry>>({});
 
   useEffect(() => {
-    loadDDragonData().then(({ version, champions: list }) => {
+    loadDDragonData().then(({ version, champions: list, runeIcons: rIcons }) => {
       setDdVersion(version);
       setChampions(list);
+      setRuneIcons(rIcons);
     });
   }, []);
 
@@ -133,6 +136,7 @@ export function App() {
             champSelect={state.champSelect}
             runePages={state.runePages}
             champions={champions}
+            runeIcons={runeIcons}
             ddVersion={ddVersion}
             onSend={send}
           />

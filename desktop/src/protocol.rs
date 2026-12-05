@@ -56,6 +56,7 @@ pub struct LobbyMember {
 pub struct LobbyState {
     pub queue_id: i64,
     pub queue_name: String,
+    pub show_position_selector: bool,
     pub can_start_activity: bool,
     pub is_custom: bool,
     pub members: Vec<LobbyMember>,
@@ -112,6 +113,16 @@ pub struct ChampSelectAction {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct RecommendedRunePage {
+    pub title: String,
+    pub keystone_id: i64,
+    pub primary_style_id: i64,
+    pub sub_style_id: i64,
+    pub selected_perk_ids: Vec<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ChampSelectState {
     pub phase: String,
     pub time_remaining_ms: i64,
@@ -122,6 +133,10 @@ pub struct ChampSelectState {
     pub current_action: Option<ChampSelectAction>,
     pub spell1_id: i64,
     pub spell2_id: i64,
+    pub bench_enabled: bool,
+    pub bench_champion_ids: Vec<i64>,
+    pub rerolls_remaining: i64,
+    pub recommended_runes: Vec<RecommendedRunePage>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -225,6 +240,20 @@ pub enum ClientCommand {
         #[serde(rename = "pageId")]
         page_id: i64,
     },
+    ApplyRecommendedRune {
+        name: String,
+        #[serde(rename = "primaryStyleId")]
+        primary_style_id: i64,
+        #[serde(rename = "subStyleId")]
+        sub_style_id: i64,
+        #[serde(rename = "selectedPerkIds")]
+        selected_perk_ids: Vec<i64>,
+    },
+    Reroll,
+    BenchSwap {
+        #[serde(rename = "championId")]
+        champion_id: i64,
+    },
     MockAdvance,
     MockReset,
 }
@@ -235,6 +264,11 @@ pub fn queue_name_from_id(queue_id: i64) -> String {
         420 => "Ranked Solo/Duo".to_string(),
         440 => "Ranked Flex".to_string(),
         450 => "ARAM".to_string(),
+        2400 => "ARAM: Mayhem".to_string(),
         _ => format!("Queue #{queue_id}"),
     }
+}
+
+pub fn is_aram_queue(queue_id: i64) -> bool {
+    matches!(queue_id, 450 | 2400)
 }

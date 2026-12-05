@@ -38,12 +38,12 @@ Many League of Legends mobile companion apps put daily limits or paywalls on fea
 
 ---
 
-## Features (v0.0.1 — Draft Modes)
+## Features
 
-* **Supported Queues:** Normal Draft Pick (`400`), Ranked Solo/Duo (`420`), Ranked Flex (`440`)
-* **Lobby:** Create lobby, select primary & secondary roles, invite online friends, start/cancel matchmaking
+* **Supported Queues:** Normal Draft Pick (`400`), Ranked Solo/Duo (`420`), Ranked Flex (`440`), **ARAM (`450`)**, and **ARAM: Mayhem (`2400`)**
+* **Lobby:** Create lobby, select primary & secondary roles (with official Riot role icons & clean Fill handling), invite online friends, start/cancel matchmaking
 * **Ready Check:** Accept or decline with live countdown + optional **Auto-Accept**
-* **Champion Select:** Ally & enemy picks and bans, live timer, champion search with Data Dragon icons, hover/ban/lock-in, summoner spells & rune page selector
+* **Champion Select (Draft & ARAM):** Ally & enemy picks/bans, live timer, champion search with Data Dragon icons, hover/ban/lock-in, **ARAM Bench Swap & Rerolls**, summoner spells (incl. Mark/Snowball), **Riot Client Recommended Rune Pages**, and saved rune pages with official rune icons
 
 ---
 

@@ -250,7 +250,7 @@ impl eframe::App for SummonerQueueApp {
                 painter.text(
                     Pos2::new(title_rect.left() + 178.0, title_rect.center().y + 0.5),
                     Align2::LEFT_CENTER,
-                    "v0.0.1",
+                    "v0.0.2",
                     FontId::proportional(10.5),
                     GOLD_MID,
                 );

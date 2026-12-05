@@ -1,7 +1,7 @@
 use crate::protocol::{
-    queue_name_from_id, AppMode, AppState, ChampSelectAction, ChampSelectBans, ChampSelectPlayer,
-    ChampSelectState, ClientCommand, FriendInfo, GamePhase, LobbyMember, LobbyState,
-    MatchmakingState, ReadyCheckState, RunePage, SummonerInfo,
+    is_aram_queue, queue_name_from_id, AppMode, AppState, ChampSelectAction, ChampSelectBans,
+    ChampSelectPlayer, ChampSelectState, ClientCommand, FriendInfo, GamePhase, LobbyMember,
+    LobbyState, MatchmakingState, ReadyCheckState, RecommendedRunePage, RunePage, SummonerInfo,
 };
 
 pub struct MockEngine {
@@ -150,10 +150,12 @@ impl MockEngine {
                 None
             }
             ClientCommand::CreateLobby { queue_id } => {
+                let aram = is_aram_queue(*queue_id);
                 self.state.phase = GamePhase::Lobby;
                 self.state.lobby = Some(LobbyState {
                     queue_id: *queue_id,
                     queue_name: queue_name_from_id(*queue_id),
+                    show_position_selector: !aram,
                     can_start_activity: true,
                     is_custom: false,
                     members: vec![LobbyMember {
@@ -161,8 +163,16 @@ impl MockEngine {
                         summoner_name: "HextechTester".into(),
                         is_leader: true,
                         is_local: true,
-                        first_position_preference: "MIDDLE".into(),
-                        second_position_preference: "BOTTOM".into(),
+                        first_position_preference: if aram {
+                            "UNSELECTED".into()
+                        } else {
+                            "MIDDLE".into()
+                        },
+                        second_position_preference: if aram {
+                            "UNSELECTED".into()
+                        } else {
+                            "BOTTOM".into()
+                        },
                         ready: true,
                     }],
                     invited_names: Vec::new(),
@@ -299,6 +309,63 @@ impl MockEngine {
                 }
                 Some("Runenseite aktiviert".into())
             }
+            ClientCommand::ApplyRecommendedRune {
+                name,
+                primary_style_id,
+                sub_style_id,
+                selected_perk_ids,
+            } => {
+                if let Some(first) = self.state.rune_pages.first_mut() {
+                    first.name = format!("SQ: {name}");
+                    first.primary_style_id = *primary_style_id;
+                    first.sub_style_id = *sub_style_id;
+                    first.selected_perk_ids = selected_perk_ids.clone();
+                    first.current = true;
+                }
+                for page in self.state.rune_pages.iter_mut().skip(1) {
+                    page.current = false;
+                }
+                Some(format!("Empfohlene Runen ({name}) übernommen!"))
+            }
+            ClientCommand::Reroll => {
+                if let Some(ref mut cs) = self.state.champ_select {
+                    if cs.bench_enabled && cs.rerolls_remaining > 0 {
+                        cs.rerolls_remaining -= 1;
+                        let pool = [99, 81, 145, 777, 84, 555, 86];
+                        if let Some(me) = cs.my_team.iter_mut().find(|p| p.is_local) {
+                            let prev = me.champion_id;
+                            if prev > 0 && !cs.bench_champion_ids.contains(&prev) {
+                                cs.bench_champion_ids.push(prev);
+                            }
+                            let next = pool
+                                .iter()
+                                .copied()
+                                .find(|&id| id != prev && !cs.bench_champion_ids.contains(&id))
+                                .unwrap_or(99);
+                            me.champion_id = next;
+                        }
+                        return Some("Champion neu gewürfelt!".into());
+                    }
+                }
+                None
+            }
+            ClientCommand::BenchSwap { champion_id } => {
+                if let Some(ref mut cs) = self.state.champ_select {
+                    if let Some(pos) = cs.bench_champion_ids.iter().position(|&id| id == *champion_id) {
+                        if let Some(me) = cs.my_team.iter_mut().find(|p| p.is_local) {
+                            let prev = me.champion_id;
+                            me.champion_id = *champion_id;
+                            if prev > 0 {
+                                cs.bench_champion_ids[pos] = prev;
+                            } else {
+                                cs.bench_champion_ids.remove(pos);
+                            }
+                            return Some("Champion von der Bank getauscht!".into());
+                        }
+                    }
+                }
+                None
+            }
             ClientCommand::MockAdvance => {
                 self.advance();
                 None
@@ -360,8 +427,94 @@ impl MockEngine {
     }
 
     fn enter_champ_select(&mut self) {
+        let is_aram = self
+            .state
+            .lobby
+            .as_ref()
+            .map(|l| is_aram_queue(l.queue_id))
+            .unwrap_or(false);
+
         self.state.phase = GamePhase::ChampSelect;
         self.state.ready_check = None;
+
+        if is_aram {
+            self.state.champ_select = Some(ChampSelectState {
+                phase: "FINALIZATION".into(),
+                time_remaining_ms: 48_000,
+                local_player_cell_id: 2,
+                my_team: vec![
+                    ChampSelectPlayer {
+                        cell_id: 0,
+                        summoner_name: "Verbündeter 1".into(),
+                        assigned_position: String::new(),
+                        champion_id: 99,
+                        champion_pick_intent: 0,
+                        spell1_id: 4,
+                        spell2_id: 32,
+                        is_local: false,
+                        is_acting_now: false,
+                    },
+                    ChampSelectPlayer {
+                        cell_id: 1,
+                        summoner_name: "Verbündeter 2".into(),
+                        assigned_position: String::new(),
+                        champion_id: 122,
+                        champion_pick_intent: 0,
+                        spell1_id: 4,
+                        spell2_id: 32,
+                        is_local: false,
+                        is_acting_now: false,
+                    },
+                    ChampSelectPlayer {
+                        cell_id: 2,
+                        summoner_name: "Du".into(),
+                        assigned_position: String::new(),
+                        champion_id: 103,
+                        champion_pick_intent: 0,
+                        spell1_id: 4,
+                        spell2_id: 32,
+                        is_local: true,
+                        is_acting_now: false,
+                    },
+                    ChampSelectPlayer {
+                        cell_id: 3,
+                        summoner_name: "JinxMain".into(),
+                        assigned_position: String::new(),
+                        champion_id: 222,
+                        champion_pick_intent: 0,
+                        spell1_id: 4,
+                        spell2_id: 7,
+                        is_local: false,
+                        is_acting_now: false,
+                    },
+                    ChampSelectPlayer {
+                        cell_id: 4,
+                        summoner_name: "ThreshHook".into(),
+                        assigned_position: String::new(),
+                        champion_id: 412,
+                        champion_pick_intent: 0,
+                        spell1_id: 4,
+                        spell2_id: 32,
+                        is_local: false,
+                        is_acting_now: false,
+                    },
+                ],
+                their_team: Vec::new(),
+                bans: ChampSelectBans {
+                    my_team_bans: Vec::new(),
+                    their_team_bans: Vec::new(),
+                },
+                current_action: None,
+                spell1_id: 4,
+                spell2_id: 32,
+                bench_enabled: true,
+                bench_champion_ids: vec![81, 157, 51, 238],
+                rerolls_remaining: 2,
+                recommended_runes: mock_recommended_runes(),
+            });
+            return;
+        }
+
         self.state.champ_select = Some(ChampSelectState {
             phase: "BAN_PICK".into(),
             time_remaining_ms: 27_000,
@@ -494,6 +647,36 @@ impl MockEngine {
             }),
             spell1_id: 4,
             spell2_id: 14,
+            bench_enabled: false,
+            bench_champion_ids: Vec::new(),
+            rerolls_remaining: 0,
+            recommended_runes: mock_recommended_runes(),
         });
     }
+}
+
+fn mock_recommended_runes() -> Vec<RecommendedRunePage> {
+    vec![
+        RecommendedRunePage {
+            title: "Elektrisieren".into(),
+            keystone_id: 8112,
+            primary_style_id: 8100,
+            sub_style_id: 8200,
+            selected_perk_ids: vec![8112, 8126, 8138, 8135, 8226, 8210, 5008, 5008, 5001],
+        },
+        RecommendedRunePage {
+            title: "Arkaner Komet".into(),
+            keystone_id: 8229,
+            primary_style_id: 8200,
+            sub_style_id: 8300,
+            selected_perk_ids: vec![8229, 8226, 8210, 8237, 8345, 8347, 5007, 5008, 5001],
+        },
+        RecommendedRunePage {
+            title: "Erstschlag".into(),
+            keystone_id: 8369,
+            primary_style_id: 8300,
+            sub_style_id: 8100,
+            selected_perk_ids: vec![8369, 8304, 8345, 8347, 8126, 8135, 5008, 5008, 5001],
+        },
+    ]
 }

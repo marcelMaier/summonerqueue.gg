@@ -142,29 +142,59 @@
     <circle cx="234" cy="41" r="17" fill="#010A13" stroke="#C8AA6E" stroke-width="1.8"/>
     <text x="234" y="46" text-anchor="middle" fill="#F0E6D2" font-family="Consolas, monospace" font-size="13" font-weight="700">24</text>
 
-    <!-- Team Slots -->
-    <g transform="translate(18, 82)" font-family="Inter, sans-serif" font-size="10">
-      <rect x="0" y="0" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="8" y="13" fill="#F0E6D2" font-weight="600">Darius</text><text x="8" y="23" fill="#A09B8C" font-size="8">TOP</text>
-      <rect x="0" y="33" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="8" y="46" fill="#F0E6D2" font-weight="600">Lee Sin</text><text x="8" y="56" fill="#A09B8C" font-size="8">JUNGLE</text>
-      <rect x="0" y="66" width="114" height="28" rx="3" fill="#0AC8B9" fill-opacity="0.16" stroke="#0AC8B9" stroke-width="1"/>
-      <text x="8" y="79" fill="#F0E6D2" font-weight="700">Ahri (You)</text><text x="8" y="89" fill="#0AC8B9" font-size="8">MIDDLE</text>
-      <rect x="0" y="99" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="8" y="112" fill="#F0E6D2" font-weight="600">Jinx</text><text x="8" y="122" fill="#A09B8C" font-size="8">BOTTOM</text>
-      <rect x="0" y="132" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="8" y="145" fill="#F0E6D2" font-weight="600">Thresh</text><text x="8" y="155" fill="#A09B8C" font-size="8">SUPPORT</text>
+    <!-- Team Slots with Styled Champion Portraits -->
+    <g transform="translate(18, 82)" font-family="Inter, sans-serif" font-size="9.5">
+      <!-- Allies -->
+      <rect x="0" y="0" width="114" height="28" rx="3" fill="#091428" stroke="#785A28" stroke-opacity="0.35"/>
+      <rect x="4" y="4" width="20" height="20" rx="3" fill="#6B1D24" stroke="#C8AA6E" stroke-width="0.9"/>
+      <text x="14" y="17.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">DA</text>
+      <text x="30" y="13" fill="#F0E6D2" font-weight="600">Darius</text><text x="30" y="23" fill="#A09B8C" font-size="7.5">TOP</text>
 
-      <rect x="122" y="0" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="228" y="13" text-anchor="end" fill="#F0E6D2" font-weight="600">Aatrox</text><text x="228" y="23" text-anchor="end" fill="#A09B8C" font-size="8">TOP</text>
-      <rect x="122" y="33" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="228" y="46" text-anchor="end" fill="#F0E6D2" font-weight="600">Vi</text><text x="228" y="56" text-anchor="end" fill="#A09B8C" font-size="8">JUNGLE</text>
-      <rect x="122" y="66" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="228" y="79" text-anchor="end" fill="#A09B8C">Picking...</text><text x="228" y="89" text-anchor="end" fill="#A09B8C" font-size="8">MIDDLE</text>
-      <rect x="122" y="99" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="228" y="112" text-anchor="end" fill="#F0E6D2" font-weight="600">Caitlyn</text><text x="228" y="122" text-anchor="end" fill="#A09B8C" font-size="8">BOTTOM</text>
-      <rect x="122" y="132" width="114" height="28" rx="3" fill="#091428"/>
-      <text x="228" y="145" text-anchor="end" fill="#F0E6D2" font-weight="600">Leona</text><text x="228" y="155" text-anchor="end" fill="#A09B8C" font-size="8">SUPPORT</text>
+      <rect x="0" y="33" width="114" height="28" rx="3" fill="#091428" stroke="#785A28" stroke-opacity="0.35"/>
+      <rect x="4" y="37" width="20" height="20" rx="3" fill="#7C4A1A" stroke="#C8AA6E" stroke-width="0.9"/>
+      <text x="14" y="50.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">LS</text>
+      <text x="30" y="46" fill="#F0E6D2" font-weight="600">Lee Sin</text><text x="30" y="56" fill="#A09B8C" font-size="7.5">JUNGLE</text>
+
+      <rect x="0" y="66" width="114" height="28" rx="3" fill="#0AC8B9" fill-opacity="0.16" stroke="#0AC8B9" stroke-width="1"/>
+      <rect x="4" y="70" width="20" height="20" rx="3" fill="#2A4D7C" stroke="#0AC8B9" stroke-width="1"/>
+      <text x="14" y="83.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">AH</text>
+      <text x="30" y="79" fill="#F0E6D2" font-weight="700">Ahri (You)</text><text x="30" y="89" fill="#0AC8B9" font-size="7.5">MIDDLE</text>
+
+      <rect x="0" y="99" width="114" height="28" rx="3" fill="#091428" stroke="#785A28" stroke-opacity="0.35"/>
+      <rect x="4" y="103" width="20" height="20" rx="3" fill="#6E226E" stroke="#C8AA6E" stroke-width="0.9"/>
+      <text x="14" y="116.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">JX</text>
+      <text x="30" y="112" fill="#F0E6D2" font-weight="600">Jinx</text><text x="30" y="122" fill="#A09B8C" font-size="7.5">BOTTOM</text>
+
+      <rect x="0" y="132" width="114" height="28" rx="3" fill="#091428" stroke="#785A28" stroke-opacity="0.35"/>
+      <rect x="4" y="136" width="20" height="20" rx="3" fill="#135A52" stroke="#C8AA6E" stroke-width="0.9"/>
+      <text x="14" y="149.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">TH</text>
+      <text x="30" y="145" fill="#F0E6D2" font-weight="600">Thresh</text><text x="30" y="155" fill="#A09B8C" font-size="7.5">SUPPORT</text>
+
+      <!-- Enemies -->
+      <rect x="122" y="0" width="114" height="28" rx="3" fill="#091428" stroke="#D13639" stroke-opacity="0.3"/>
+      <rect x="212" y="4" width="20" height="20" rx="3" fill="#5A141A" stroke="#D13639" stroke-width="0.9"/>
+      <text x="222" y="17.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">AA</text>
+      <text x="206" y="13" text-anchor="end" fill="#F0E6D2" font-weight="600">Aatrox</text><text x="206" y="23" text-anchor="end" fill="#A09B8C" font-size="7.5">TOP</text>
+
+      <rect x="122" y="33" width="114" height="28" rx="3" fill="#091428" stroke="#D13639" stroke-opacity="0.3"/>
+      <rect x="212" y="37" width="20" height="20" rx="3" fill="#782848" stroke="#D13639" stroke-width="0.9"/>
+      <text x="222" y="50.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">VI</text>
+      <text x="206" y="46" text-anchor="end" fill="#F0E6D2" font-weight="600">Vi</text><text x="206" y="56" text-anchor="end" fill="#A09B8C" font-size="7.5">JUNGLE</text>
+
+      <rect x="122" y="66" width="114" height="28" rx="3" fill="#091428" stroke="#D13639" stroke-opacity="0.3"/>
+      <rect x="212" y="70" width="20" height="20" rx="3" fill="#0F1E34" stroke="#785A28" stroke-width="0.8"/>
+      <text x="222" y="83.5" text-anchor="middle" fill="#A09B8C" font-size="9">?</text>
+      <text x="206" y="79" text-anchor="end" fill="#A09B8C">Picking...</text><text x="206" y="89" text-anchor="end" fill="#A09B8C" font-size="7.5">MIDDLE</text>
+
+      <rect x="122" y="99" width="114" height="28" rx="3" fill="#091428" stroke="#D13639" stroke-opacity="0.3"/>
+      <rect x="212" y="103" width="20" height="20" rx="3" fill="#3B2E6B" stroke="#D13639" stroke-width="0.9"/>
+      <text x="222" y="116.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">CA</text>
+      <text x="206" y="112" text-anchor="end" fill="#F0E6D2" font-weight="600">Caitlyn</text><text x="206" y="122" text-anchor="end" fill="#A09B8C" font-size="7.5">BOTTOM</text>
+
+      <rect x="122" y="132" width="114" height="28" rx="3" fill="#091428" stroke="#D13639" stroke-opacity="0.3"/>
+      <rect x="212" y="136" width="20" height="20" rx="3" fill="#8A5E18" stroke="#D13639" stroke-width="0.9"/>
+      <text x="222" y="149.5" text-anchor="middle" fill="#F0E6D2" font-size="9" font-weight="700">LE</text>
+      <text x="206" y="145" text-anchor="end" fill="#F0E6D2" font-weight="600">Leona</text><text x="206" y="155" text-anchor="end" fill="#A09B8C" font-size="7.5">SUPPORT</text>
     </g>
 
     <!-- Tabs -->
@@ -173,28 +203,50 @@
     <line x1="18" y1="282" x2="136" y2="282" stroke="#0AC8B9" stroke-width="2"/>
     <text x="195" y="272" text-anchor="middle" fill="#A09B8C" font-family="Inter, sans-serif" font-size="10" font-weight="700">SPELLS &amp; RUNES</text>
 
-    <!-- Search + Mini Grid -->
-    <rect x="22" y="294" width="228" height="28" rx="4" fill="#091428" stroke="#785A28" stroke-width="1"/>
-    <text x="34" y="312" fill="#A09B8C" font-family="Inter, sans-serif" font-size="11">Search champion...</text>
+    <!-- Search + Champion Portrait Grid -->
+    <rect x="22" y="294" width="228" height="26" rx="4" fill="#091428" stroke="#785A28" stroke-width="1"/>
+    <text x="34" y="311" fill="#A09B8C" font-family="Inter, sans-serif" font-size="10.5">Search champion...</text>
 
-    <g transform="translate(22, 332)" font-family="Inter, sans-serif" font-size="9" text-anchor="middle">
-      <rect x="0" y="0" width="52" height="52" rx="4" fill="#0AC8B9" fill-opacity="0.2" stroke="#0AC8B9" stroke-width="1.5"/>
-      <text x="26" y="31" fill="#F0E6D2" font-weight="700">Ahri</text>
-      <rect x="58" y="0" width="52" height="52" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
-      <text x="84" y="31" fill="#F0E6D2">Akali</text>
-      <rect x="116" y="0" width="52" height="52" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
-      <text x="142" y="31" fill="#F0E6D2">Lux</text>
-      <rect x="174" y="0" width="52" height="52" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
-      <text x="200" y="31" fill="#F0E6D2">Syndra</text>
+    <g transform="translate(22, 328)" font-family="Inter, sans-serif" font-size="8.5" text-anchor="middle">
+      <rect x="0" y="0" width="52" height="54" rx="4" fill="#0AC8B9" fill-opacity="0.2" stroke="#0AC8B9" stroke-width="1.5"/>
+      <rect x="10" y="5" width="32" height="32" rx="3" fill="#2A4D7C" stroke="#0AC8B9" stroke-width="1"/>
+      <text x="26" y="25" fill="#F0E6D2" font-size="11" font-weight="700">AH</text>
+      <text x="26" y="49" fill="#F0E6D2" font-weight="700">Ahri</text>
 
-      <rect x="0" y="58" width="52" height="42" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
-      <text x="26" y="83" fill="#F0E6D2">Yasuo</text>
-      <rect x="58" y="58" width="52" height="42" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
-      <text x="84" y="83" fill="#F0E6D2">Yone</text>
-      <rect x="116" y="58" width="52" height="42" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
-      <text x="142" y="83" fill="#F0E6D2">Zed</text>
-      <rect x="174" y="58" width="52" height="42" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
-      <text x="200" y="83" fill="#F0E6D2">Orianna</text>
+      <rect x="58" y="0" width="52" height="54" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <rect x="68" y="5" width="32" height="32" rx="3" fill="#1C5A4A" stroke="#785A28"/>
+      <text x="84" y="25" fill="#F0E6D2" font-size="11" font-weight="700">AK</text>
+      <text x="84" y="49" fill="#F0E6D2">Akali</text>
+
+      <rect x="116" y="0" width="52" height="54" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <rect x="126" y="5" width="32" height="32" rx="3" fill="#8C6D24" stroke="#785A28"/>
+      <text x="142" y="25" fill="#F0E6D2" font-size="11" font-weight="700">LX</text>
+      <text x="142" y="49" fill="#F0E6D2">Lux</text>
+
+      <rect x="174" y="0" width="52" height="54" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <rect x="184" y="5" width="32" height="32" rx="3" fill="#4B256B" stroke="#785A28"/>
+      <text x="200" y="25" fill="#F0E6D2" font-size="11" font-weight="700">SY</text>
+      <text x="200" y="49" fill="#F0E6D2">Syndra</text>
+
+      <rect x="0" y="60" width="52" height="48" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <rect x="12" y="5" width="28" height="26" rx="3" fill="#1E4B6B" stroke="#785A28" transform="translate(0, 60)"/>
+      <text x="26" y="82" fill="#F0E6D2" font-size="10" font-weight="700">YA</text>
+      <text x="26" y="103" fill="#F0E6D2">Yasuo</text>
+
+      <rect x="58" y="60" width="52" height="48" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <rect x="70" y="65" width="28" height="26" rx="3" fill="#6E1E2C" stroke="#785A28"/>
+      <text x="84" y="82" fill="#F0E6D2" font-size="10" font-weight="700">YO</text>
+      <text x="84" y="103" fill="#F0E6D2">Yone</text>
+
+      <rect x="116" y="60" width="52" height="48" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <rect x="128" y="65" width="28" height="26" rx="3" fill="#451924" stroke="#785A28"/>
+      <text x="142" y="82" fill="#F0E6D2" font-size="10" font-weight="700">ZD</text>
+      <text x="142" y="103" fill="#F0E6D2">Zed</text>
+
+      <rect x="174" y="60" width="52" height="48" rx="4" fill="#091428" stroke="#785A28" stroke-opacity="0.5"/>
+      <rect x="186" y="65" width="28" height="26" rx="3" fill="#2A5866" stroke="#785A28"/>
+      <text x="200" y="82" fill="#F0E6D2" font-size="10" font-weight="700">OR</text>
+      <text x="200" y="103" fill="#F0E6D2">Orianna</text>
     </g>
 
     <!-- Sticky Lock In Button -->

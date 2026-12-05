@@ -1,12 +1,18 @@
-# SummonerQueue
+<p align="center">
+  <img src="./docs/icon.png" alt="SummonerQueue Logo" width="88" />
+</p>
+
+<h1 align="center">SummonerQueue</h1>
 
 > **Need to grab a drink, hit the bathroom, step out for a quick smoke, or just leave your desk for a minute — while your friends are already annoyed waiting for you to queue up?**  
 > With **SummonerQueue**, that's no longer a problem. Control your entire League of Legends pre-game flow comfortably from your phone over your local Wi-Fi: accept the ready check, create lobbies, invite friends, ban & lock in your champion, swap ARAM bench picks, and set your spells & runes. **100% local, open-source — no accounts, no cloud, no artificial limits.**
 
-[![Latest Release](https://img.shields.io/github/v/release/marcelMaier/summonerqueue.gg?style=flat-square&color=0AC8B9&label=Download)](https://github.com/marcelMaier/summonerqueue.gg/releases/latest)
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-C8AA6E.svg?style=flat-square)](./LICENSE)
-![Desktop: Rust + egui](https://img.shields.io/badge/Desktop-Rust_%2B_egui-091428.svg?style=flat-square)
-![Mobile: React PWA](https://img.shields.io/badge/Mobile-React_PWA-091428.svg?style=flat-square)
+<p align="center">
+  <a href="https://github.com/marcelMaier/summonerqueue.gg/releases/latest"><img src="https://img.shields.io/github/v/release/marcelMaier/summonerqueue.gg?style=flat-square&color=0AC8B9&label=Download" alt="Latest Release" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-AGPL_v3-C8AA6E.svg?style=flat-square" alt="License: AGPL v3" /></a>
+  <img src="https://img.shields.io/badge/Desktop-Rust_%2B_egui-091428.svg?style=flat-square" alt="Desktop: Rust + egui" />
+  <img src="https://img.shields.io/badge/Mobile-React_PWA-091428.svg?style=flat-square" alt="Mobile: React PWA" />
+</p>
 
 <p align="center">
   <img src="./docs/preview.svg" alt="SummonerQueue Desktop & Mobile Preview (Demo Data)" width="100%" />

@@ -95,9 +95,17 @@ pub struct ChampSelectPlayer {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct BanEntry {
+    pub champion_id: i64,
+    pub completed: bool,
+    pub is_local: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ChampSelectBans {
-    pub my_team_bans: Vec<i64>,
-    pub their_team_bans: Vec<i64>,
+    pub my_team_bans: Vec<BanEntry>,
+    pub their_team_bans: Vec<BanEntry>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -125,7 +133,9 @@ pub struct RecommendedRunePage {
 #[serde(rename_all = "camelCase")]
 pub struct ChampSelectState {
     pub phase: String,
+    pub sub_phase: String,
     pub time_remaining_ms: i64,
+    pub total_time_ms: i64,
     pub local_player_cell_id: i64,
     pub my_team: Vec<ChampSelectPlayer>,
     pub their_team: Vec<ChampSelectPlayer>,

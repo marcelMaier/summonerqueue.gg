@@ -89,18 +89,102 @@ export function ChampSelectView({
   const activeChamp = champMap.get(activeChampId);
 
   const secondsLeft = Math.max(0, Math.ceil(liveMsLeft / 1000));
+  const progressPct = Math.max(
+    0,
+    Math.min(100, (liveMsLeft / Math.max(1000, champSelect.totalTimeMs || 30000)) * 100)
+  );
 
-  const phaseTitle = isAram
-    ? "HEULENDE SCHLUCHT — ARAM"
-    : isBanning
-      ? "WÄHLE DEINEN BAN"
-      : isPicking
-        ? "WÄHLE DEINEN CHAMPION"
-        : canPreSelect
-          ? "VORAUSWAHL (PRE-SELECT)"
-          : champSelect.phase === "FINALIZATION"
-            ? "LETZTE VORBEREITUNGEN"
-            : "CHAMPION-AUSWAHL";
+  const sub = champSelect.subPhase || champSelect.phase;
+  const bannedChampIds = useMemo(() => {
+    const set = new Set<number>();
+    for (const b of champSelect.bans.myTeamBans) {
+      if (b.completed && b.championId > 0) set.add(b.championId);
+    }
+    for (const b of champSelect.bans.theirTeamBans) {
+      if (b.completed && b.championId > 0) set.add(b.championId);
+    }
+    return set;
+  }, [champSelect.bans]);
+
+  const phaseMeta = (() => {
+    if (isAram) {
+      return {
+        title: "HEULENDE SCHLUCHT — ARAM",
+        accent: "border-[#38BDF8]/60 from-[#0E243D] to-[#091428]",
+        barColor: "bg-[#38BDF8]",
+        badgeColor: "text-[#38BDF8]",
+        stepIndex: 3,
+      };
+    }
+    switch (sub) {
+      case "PLANNING":
+        return {
+          title: strings.phasePlanning,
+          accent: "border-[#C8AA6E]/60 from-[#1C1A12] to-[#091428]",
+          barColor: "bg-[#C8AA6E]",
+          badgeColor: "text-[#C8AA6E]",
+          stepIndex: 0,
+        };
+      case "BAN_YOUR_TURN":
+        return {
+          title: strings.phaseBanYourTurn,
+          accent: "border-[#D13639] from-[#3B0F16] to-[#091428]",
+          barColor: "bg-[#D13639]",
+          badgeColor: "text-[#FF6B6E]",
+          stepIndex: 1,
+        };
+      case "BAN_WAITING":
+        return {
+          title: strings.phaseBanWaiting,
+          accent: "border-[#D13639]/50 from-[#230E14] to-[#091428]",
+          barColor: "bg-[#D13639]/80",
+          badgeColor: "text-[#E88587]",
+          stepIndex: 1,
+        };
+      case "PICK_YOUR_TURN":
+        return {
+          title: strings.phasePickYourTurn,
+          accent: "border-[#0AC8B9] from-[#0B2D36] to-[#091428]",
+          barColor: "bg-[#0AC8B9]",
+          badgeColor: "text-[#0AC8B9]",
+          stepIndex: 2,
+        };
+      case "PICK_ALLY":
+        return {
+          title: strings.phasePickAlly,
+          accent: "border-[#0AC8B9]/50 from-[#0A1F2C] to-[#091428]",
+          barColor: "bg-[#0AC8B9]/80",
+          badgeColor: "text-[#0AC8B9]",
+          stepIndex: 2,
+        };
+      case "PICK_ENEMY":
+        return {
+          title: strings.phasePickEnemy,
+          accent: "border-[#D13639]/55 from-[#251018] to-[#091428]",
+          barColor: "bg-[#D13639]/80",
+          badgeColor: "text-[#F0787B]",
+          stepIndex: 2,
+        };
+      case "FINALIZATION":
+        return {
+          title: strings.phaseFinalization,
+          accent: "border-[#C89B3C] from-[#261E0F] to-[#091428]",
+          barColor: "bg-[#C89B3C]",
+          badgeColor: "text-[#C8AA6E]",
+          stepIndex: 3,
+        };
+      default:
+        return {
+          title: champSelect.phase,
+          accent: "border-[#785A28]/60 from-[#0E1E38] to-[#091428]",
+          barColor: "bg-[#C8AA6E]",
+          badgeColor: "text-[#C8AA6E]",
+          stepIndex: 2,
+        };
+    }
+  })();
+
+  const steps = [strings.stepPlan, strings.stepBan, strings.stepPick, strings.stepReady];
 
   const handleSelectChamp = (cid: number) => {
     setSelectedChampId(cid);
@@ -147,57 +231,160 @@ export function ChampSelectView({
 
   return (
     <div className="flex flex-1 flex-col pb-24">
-      {/* Phase & Timer Banner */}
-      <div className="border-b border-[#785A28]/50 bg-[#091428]/95 px-4 py-2.5">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[10px] font-bold tracking-[0.2em] text-[#0AC8B9] uppercase">
-              {isAram ? "ARAM / MAYHEM" : champSelect.phase}
+      {/* High-Visibility Phase Banner + Stepper + Countdown Bar */}
+      <div className={`border-b bg-gradient-to-b px-4 pt-2.5 pb-2 ${phaseMeta.accent}`}>
+        {/* 4-Step Draft Stepper */}
+        {!isAram && (
+          <div className="mb-2 grid grid-cols-4 gap-1">
+            {steps.map((label, idx) => {
+              const isCurrent = idx === phaseMeta.stepIndex;
+              const isDone = idx < phaseMeta.stepIndex;
+              return (
+                <div key={label} className="flex flex-col items-center gap-1">
+                  <div
+                    className={`h-1 w-full rounded-full ${
+                      isCurrent
+                        ? phaseMeta.barColor
+                        : isDone
+                          ? "bg-[#C8AA6E]/60"
+                          : "bg-[#785A28]/25"
+                    }`}
+                  />
+                  <span
+                    className={`text-[9px] font-bold tracking-wider uppercase ${
+                      isCurrent
+                        ? "text-[#F0E6D2]"
+                        : isDone
+                          ? "text-[#C8AA6E]/75"
+                          : "text-[#A09B8C]/50"
+                    }`}
+                  >
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <p className={`text-[10px] font-bold tracking-[0.18em] uppercase ${phaseMeta.badgeColor}`}>
+              {isAram ? "ARAM / MAYHEM" : sub.replaceAll("_", " ")}
             </p>
-            <h2 className="font-hextech text-base font-bold text-[#F0E6D2]">
-              {phaseTitle}
+            <h2 className="font-hextech truncate text-sm font-bold text-[#F0E6D2]">
+              {phaseMeta.title}
             </h2>
           </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#C8AA6E] bg-[#010A13] font-mono text-lg font-bold text-[#F0E6D2] shadow-[0_0_14px_rgba(200,170,110,0.22)]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#C8AA6E] bg-[#010A13] font-mono text-base font-bold text-[#F0E6D2] shadow-[0_0_14px_rgba(200,170,110,0.22)]">
             {secondsLeft}
           </div>
         </div>
 
-        {/* Bans Strip (Draft) */}
-        {!isAram &&
-          (champSelect.bans.myTeamBans.length > 0 ||
-            champSelect.bans.theirTeamBans.length > 0) && (
-            <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-[#A09B8C]">
+        {/* Live Countdown Progress Bar */}
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#010A13]/85">
+          <div
+            className={`h-full transition-all duration-200 ${phaseMeta.barColor}`}
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        {/* Always-Visible 5v5 Bans Strip (Draft) */}
+        {!isAram && (
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <div>
+              <p className="mb-1 text-[8.5px] font-bold tracking-wider text-[#0AC8B9]/85 uppercase">
+                {strings.allyBans}
+              </p>
               <div className="flex items-center gap-1">
-                <Ban className="h-3 w-3 text-[#0AC8B9]" />
-                {champSelect.bans.myTeamBans.map((cid, i) => {
-                  const c = champMap.get(cid);
-                  return c ? (
-                    <img
-                      key={`mb-${i}`}
-                      src={champIconUrl(ddVersion, c.key)}
-                      alt={c.name}
-                      className="h-5 w-5 rounded-sm border border-[#785A28] opacity-80 grayscale"
-                    />
-                  ) : null;
+                {[0, 1, 2, 3, 4].map((slotIdx) => {
+                  const ban = champSelect.bans.myTeamBans[slotIdx];
+                  const c = ban ? champMap.get(ban.championId) : undefined;
+                  return (
+                    <div
+                      key={`mb-${slotIdx}`}
+                      className={`relative h-7 w-7 overflow-hidden rounded-sm border ${
+                        ban?.isLocal
+                          ? "border-[#C89B3C] shadow-[0_0_8px_rgba(200,155,60,0.5)]"
+                          : ban && !ban.completed
+                            ? "animate-pulse border-[#D13639]"
+                            : ban
+                              ? "border-[#785A28]"
+                              : "border-[#785A28]/30 bg-[#010A13]/70"
+                      }`}
+                    >
+                      {c ? (
+                        <>
+                          <img
+                            src={champIconUrl(ddVersion, c.key)}
+                            alt={c.name}
+                            className={`h-full w-full object-cover ${
+                              ban.completed ? "opacity-65 grayscale" : "opacity-90"
+                            }`}
+                          />
+                          {ban.completed && (
+                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#D13639]/25">
+                              <Ban className="h-4 w-4 text-[#FF6B6E] drop-shadow" />
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <Ban className="h-3 w-3 text-[#785A28]/35" />
+                        </div>
+                      )}
+                    </div>
+                  );
                 })}
-              </div>
-              <div className="flex items-center gap-1">
-                {champSelect.bans.theirTeamBans.map((cid, i) => {
-                  const c = champMap.get(cid);
-                  return c ? (
-                    <img
-                      key={`tb-${i}`}
-                      src={champIconUrl(ddVersion, c.key)}
-                      alt={c.name}
-                      className="h-5 w-5 rounded-sm border border-[#D13639]/60 opacity-80 grayscale"
-                    />
-                  ) : null;
-                })}
-                <Ban className="h-3 w-3 text-[#D13639]" />
               </div>
             </div>
-          )}
+
+            <div className="text-right">
+              <p className="mb-1 text-[8.5px] font-bold tracking-wider text-[#F0787B]/85 uppercase">
+                {strings.enemyBans}
+              </p>
+              <div className="flex items-center justify-end gap-1">
+                {[0, 1, 2, 3, 4].map((slotIdx) => {
+                  const ban = champSelect.bans.theirTeamBans[slotIdx];
+                  const c = ban ? champMap.get(ban.championId) : undefined;
+                  return (
+                    <div
+                      key={`tb-${slotIdx}`}
+                      className={`relative h-7 w-7 overflow-hidden rounded-sm border ${
+                        ban && !ban.completed
+                          ? "animate-pulse border-[#D13639]"
+                          : ban
+                            ? "border-[#D13639]/65"
+                            : "border-[#785A28]/30 bg-[#010A13]/70"
+                      }`}
+                    >
+                      {c ? (
+                        <>
+                          <img
+                            src={champIconUrl(ddVersion, c.key)}
+                            alt={c.name}
+                            className={`h-full w-full object-cover ${
+                              ban.completed ? "opacity-65 grayscale" : "opacity-90"
+                            }`}
+                          />
+                          {ban.completed && (
+                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#D13639]/25">
+                              <Ban className="h-4 w-4 text-[#FF6B6E] drop-shadow" />
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <Ban className="h-3 w-3 text-[#785A28]/35" />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ARAM Bench & Reroll Bar */}
@@ -409,24 +596,37 @@ export function ChampSelectView({
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
             {filteredChampions.map((c) => {
               const isSelected = activeChampId === c.id;
+              const isBanned = bannedChampIds.has(c.id);
               return (
                 <button
                   key={c.id}
+                  disabled={isBanned}
                   onClick={() => handleSelectChamp(c.id)}
-                  className={`flex flex-col items-center rounded border p-1.5 transition ${
-                    isSelected
-                      ? isBanning
-                        ? "border-[#D13639] bg-[#D13639]/25 shadow-[0_0_12px_rgba(209,54,57,0.35)]"
-                        : "border-[#0AC8B9] bg-[#0AC8B9]/20 shadow-[0_0_12px_rgba(10,200,185,0.35)]"
-                      : "border-[#785A28]/35 bg-[#091428]/70"
+                  className={`relative flex flex-col items-center rounded border p-1.5 transition ${
+                    isBanned
+                      ? "border-[#D13639]/35 bg-[#010A13]/60 opacity-45"
+                      : isSelected
+                        ? isBanning
+                          ? "border-[#D13639] bg-[#D13639]/25 shadow-[0_0_12px_rgba(209,54,57,0.35)]"
+                          : "border-[#0AC8B9] bg-[#0AC8B9]/20 shadow-[0_0_12px_rgba(10,200,185,0.35)]"
+                        : "border-[#785A28]/35 bg-[#091428]/70"
                   }`}
                 >
-                  <img
-                    src={champIconUrl(ddVersion, c.key)}
-                    alt={c.name}
-                    loading="lazy"
-                    className="h-12 w-12 rounded-sm border border-[#785A28]/60"
-                  />
+                  <div className="relative">
+                    <img
+                      src={champIconUrl(ddVersion, c.key)}
+                      alt={c.name}
+                      loading="lazy"
+                      className={`h-12 w-12 rounded-sm border border-[#785A28]/60 ${
+                        isBanned ? "grayscale" : ""
+                      }`}
+                    />
+                    {isBanned && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-[#D13639]/35">
+                        <Ban className="h-5 w-5 text-[#FF6B6E]" />
+                      </div>
+                    )}
+                  </div>
                   <span className="mt-1 w-full truncate text-center text-[10px] font-medium text-[#F0E6D2]">
                     {c.name}
                   </span>

@@ -1,7 +1,8 @@
 use crate::protocol::{
-    is_aram_queue, queue_name_from_id, AppMode, AppState, ChampSelectAction, ChampSelectBans,
-    ChampSelectPlayer, ChampSelectState, ClientCommand, FriendInfo, GamePhase, LobbyMember,
-    LobbyState, MatchmakingState, ReadyCheckState, RecommendedRunePage, RunePage, SummonerInfo,
+    is_aram_queue, queue_name_from_id, AppMode, AppState, BanEntry, ChampSelectAction,
+    ChampSelectBans, ChampSelectPlayer, ChampSelectState, ClientCommand, FriendInfo, GamePhase,
+    LobbyMember, LobbyState, MatchmakingState, ReadyCheckState, RecommendedRunePage, RunePage,
+    SummonerInfo,
 };
 
 pub struct MockEngine {
@@ -268,10 +269,23 @@ impl MockEngine {
                         .unwrap_or_default();
 
                     if action_type == "ban" {
-                        cs.bans.my_team_bans.push(*champion_id);
-                        cs.bans.their_team_bans = vec![157, 238, 11, 555, 104];
+                        cs.bans.my_team_bans.push(BanEntry {
+                            champion_id: *champion_id,
+                            completed: true,
+                            is_local: true,
+                        });
+                        cs.bans.their_team_bans = [157, 238, 11, 555, 104]
+                            .into_iter()
+                            .map(|id| BanEntry {
+                                champion_id: id,
+                                completed: true,
+                                is_local: false,
+                            })
+                            .collect();
                         cs.phase = "BAN_PICK".into();
+                        cs.sub_phase = "PICK_YOUR_TURN".into();
                         cs.time_remaining_ms = 27_000;
+                        cs.total_time_ms = 27_000;
                         cs.current_action = Some(ChampSelectAction {
                             id: 2,
                             actor_cell_id: 2,
@@ -290,7 +304,9 @@ impl MockEngine {
                             me.is_acting_now = false;
                         }
                         cs.phase = "FINALIZATION".into();
+                        cs.sub_phase = "FINALIZATION".into();
                         cs.time_remaining_ms = 25_000;
+                        cs.total_time_ms = 25_000;
                         cs.current_action = None;
                         return Some("Champion eingeloggt! Runen & Spells prüfen.".into());
                     }
@@ -448,7 +464,9 @@ impl MockEngine {
         if is_aram {
             self.state.champ_select = Some(ChampSelectState {
                 phase: "FINALIZATION".into(),
+                sub_phase: "ARAM".into(),
                 time_remaining_ms: 48_000,
+                total_time_ms: 60_000,
                 local_player_cell_id: 2,
                 my_team: vec![
                     ChampSelectPlayer {
@@ -526,7 +544,9 @@ impl MockEngine {
 
         self.state.champ_select = Some(ChampSelectState {
             phase: "BAN_PICK".into(),
+            sub_phase: "BAN_YOUR_TURN".into(),
             time_remaining_ms: 27_000,
+            total_time_ms: 27_000,
             local_player_cell_id: 2,
             my_team: vec![
                 ChampSelectPlayer {
@@ -643,8 +663,14 @@ impl MockEngine {
                 },
             ],
             bans: ChampSelectBans {
-                my_team_bans: vec![238, 157],
-                their_team_bans: vec![555, 104],
+                my_team_bans: vec![
+                    BanEntry { champion_id: 238, completed: true, is_local: false },
+                    BanEntry { champion_id: 157, completed: false, is_local: false },
+                ],
+                their_team_bans: vec![
+                    BanEntry { champion_id: 555, completed: true, is_local: false },
+                    BanEntry { champion_id: 104, completed: true, is_local: false },
+                ],
             },
             current_action: Some(ChampSelectAction {
                 id: 1,

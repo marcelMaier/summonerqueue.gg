@@ -81,6 +81,20 @@ export interface MobileStrings {
   oneTapApply: string;
   apply: string;
   yourRunePages: string;
+  stepPlan: string;
+  stepBan: string;
+  stepPick: string;
+  stepReady: string;
+  phasePlanning: string;
+  phaseBanYourTurn: string;
+  phaseBanWaiting: string;
+  phasePickYourTurn: string;
+  phasePickAlly: string;
+  phasePickEnemy: string;
+  phaseFinalization: string;
+  allyBans: string;
+  enemyBans: string;
+  bannedTag: string;
 }
 
 const DICT: Record<Lang, MobileStrings> = {
@@ -136,6 +150,20 @@ const DICT: Record<Lang, MobileStrings> = {
     oneTapApply: "1-tap apply",
     apply: "Apply",
     yourRunePages: "YOUR RUNE PAGES",
+    stepPlan: "Plan",
+    stepBan: "Ban",
+    stepPick: "Pick",
+    stepReady: "Ready",
+    phasePlanning: "DECLARE YOUR CHAMPION",
+    phaseBanYourTurn: "YOUR TURN — BAN A CHAMPION",
+    phaseBanWaiting: "BAN PHASE IN PROGRESS",
+    phasePickYourTurn: "YOUR TURN — PICK A CHAMPION",
+    phasePickAlly: "ALLY IS PICKING",
+    phasePickEnemy: "ENEMY IS PICKING",
+    phaseFinalization: "FINALIZE SPELLS & RUNES",
+    allyBans: "Team Bans",
+    enemyBans: "Enemy Bans",
+    bannedTag: "BANNED",
   },
   de: {
     connected: "Verbunden",
@@ -189,6 +217,20 @@ const DICT: Record<Lang, MobileStrings> = {
     oneTapApply: "1-Tap übernehmen",
     apply: "Wählen",
     yourRunePages: "DEINE RUNENSEITEN",
+    stepPlan: "Planen",
+    stepBan: "Bannen",
+    stepPick: "Picken",
+    stepReady: "Bereit",
+    phasePlanning: "CHAMPION VORAUSWÄHLEN",
+    phaseBanYourTurn: "DU BIST DRAN — CHAMPION BANNEN",
+    phaseBanWaiting: "BAN-PHASE LÄUFT",
+    phasePickYourTurn: "DU BIST DRAN — CHAMPION WÄHLEN",
+    phasePickAlly: "VERBÜNDETER WÄHLT",
+    phasePickEnemy: "GEGNER WÄHLT",
+    phaseFinalization: "LETZTE VORBEREITUNGEN",
+    allyBans: "Team-Bans",
+    enemyBans: "Gegner-Bans",
+    bannedTag: "GEBANNT",
   },
   fr: {
     connected: "Connecté",
@@ -242,6 +284,20 @@ const DICT: Record<Lang, MobileStrings> = {
     oneTapApply: "Appliquer en 1 clic",
     apply: "Choisir",
     yourRunePages: "VOS PAGES DE RUNES",
+    stepPlan: "Plan",
+    stepBan: "Bans",
+    stepPick: "Choix",
+    stepReady: "Prêt",
+    phasePlanning: "DÉCLAREZ VOTRE CHAMPION",
+    phaseBanYourTurn: "À VOUS — BANNIR UN CHAMPION",
+    phaseBanWaiting: "PHASE DE BANNISSEMENT",
+    phasePickYourTurn: "À VOUS — CHOISIR UN CHAMPION",
+    phasePickAlly: "UN ALLIÉ CHOISIT",
+    phasePickEnemy: "L'ENNEMI CHOISIT",
+    phaseFinalization: "PRÉPARATION FINALE",
+    allyBans: "Bans alliés",
+    enemyBans: "Bans ennemis",
+    bannedTag: "BANNI",
   },
   es: {
     connected: "Conectado",
@@ -295,6 +351,20 @@ const DICT: Record<Lang, MobileStrings> = {
     oneTapApply: "Aplicar en 1 toque",
     apply: "Elegir",
     yourRunePages: "TUS PÁGINAS DE RUNAS",
+    stepPlan: "Plan",
+    stepBan: "Bloqueo",
+    stepPick: "Selección",
+    stepReady: "Listo",
+    phasePlanning: "DECLARA TU CAMPEÓN",
+    phaseBanYourTurn: "TU TURNO — BLOQUEA UN CAMPEÓN",
+    phaseBanWaiting: "FASE DE BLOQUEO",
+    phasePickYourTurn: "TU TURNO — ELIGE UN CAMPEÓN",
+    phasePickAlly: "ALIADO ELIGIENDO",
+    phasePickEnemy: "ENEMIGO ELIGIENDO",
+    phaseFinalization: "PREPARACIÓN FINAL",
+    allyBans: "Bans aliados",
+    enemyBans: "Bans enemigos",
+    bannedTag: "BLOQ.",
   },
 };
 

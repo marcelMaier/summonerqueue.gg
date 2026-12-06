@@ -70,9 +70,15 @@ export interface ChampSelectPlayer {
   isActingNow: boolean;
 }
 
+export interface BanEntry {
+  championId: number;
+  completed: boolean;
+  isLocal: boolean;
+}
+
 export interface ChampSelectBans {
-  myTeamBans: number[];
-  theirTeamBans: number[];
+  myTeamBans: BanEntry[];
+  theirTeamBans: BanEntry[];
 }
 
 export interface ChampSelectAction {
@@ -94,7 +100,9 @@ export interface RecommendedRunePage {
 
 export interface ChampSelectState {
   phase: string;
+  subPhase: string;
   timeRemainingMs: number;
+  totalTimeMs: number;
   localPlayerCellId: number;
   myTeam: ChampSelectPlayer[];
   theirTeam: ChampSelectPlayer[];

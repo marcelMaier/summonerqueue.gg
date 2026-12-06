@@ -4,9 +4,10 @@ use reqwest::header::{HeaderMap, HeaderValue, AUTHORIZATION};
 use serde_json::{json, Value};
 
 use crate::protocol::{
-    is_aram_queue, queue_name_from_id, AppMode, AppState, ChampSelectAction, ChampSelectBans,
-    ChampSelectPlayer, ChampSelectState, ClientCommand, FriendInfo, GamePhase, LobbyMember,
-    LobbyState, MatchmakingState, ReadyCheckState, RecommendedRunePage, RunePage, SummonerInfo,
+    is_aram_queue, queue_name_from_id, AppMode, AppState, BanEntry, ChampSelectAction,
+    ChampSelectBans, ChampSelectPlayer, ChampSelectState, ClientCommand, FriendInfo, GamePhase,
+    LobbyMember, LobbyState, MatchmakingState, ReadyCheckState, RecommendedRunePage, RunePage,
+    SummonerInfo,
 };
 
 #[derive(Debug, Clone)]
@@ -275,6 +276,10 @@ impl LcuClient {
         let local_cell_id = val["localPlayerCellId"].as_i64().unwrap_or(0);
         let phase = val["timer"]["phase"].as_str().unwrap_or("PLANNING").to_string();
         let raw_time_left = val["timer"]["adjustedTimeLeftInPhase"].as_i64().unwrap_or(0);
+        let total_time_ms = val["timer"]["totalTimeInPhase"]
+            .as_i64()
+            .unwrap_or(raw_time_left.max(1000))
+            .max(1000);
         let internal_now = val["timer"]["internalNowInEpochMs"].as_i64().unwrap_or(0);
         let time_remaining_ms = if internal_now > 0 {
             let now_ms = std::time::SystemTime::now()
@@ -287,9 +292,17 @@ impl LcuClient {
             raw_time_left.max(0)
         };
 
+        let my_team_cells: Vec<i64> = val["myTeam"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|p| p["cellId"].as_i64()).collect())
+            .unwrap_or_default();
+
         let mut current_action: Option<ChampSelectAction> = None;
         let mut my_pick_action_id: Option<i64> = None;
         let mut active_cells: Vec<i64> = Vec::new();
+        let mut active_action_types: Vec<(String, bool)> = Vec::new(); // (type, is_ally)
+        let mut my_team_bans: Vec<BanEntry> = Vec::new();
+        let mut their_team_bans: Vec<BanEntry> = Vec::new();
 
         if let Some(groups) = val["actions"].as_array() {
             for group in groups {
@@ -300,6 +313,21 @@ impl LcuClient {
                         let actor = a["actorCellId"].as_i64().unwrap_or(-1);
                         let action_type = a["type"].as_str().unwrap_or("pick").to_string();
                         let action_id = a["id"].as_i64().unwrap_or(0);
+                        let champ_id = a["championId"].as_i64().unwrap_or(0);
+                        let is_ally = my_team_cells.contains(&actor);
+
+                        if action_type == "ban" && (completed || (in_progress && champ_id > 0)) {
+                            let entry = BanEntry {
+                                champion_id: champ_id,
+                                completed,
+                                is_local: actor == local_cell_id,
+                            };
+                            if is_ally {
+                                my_team_bans.push(entry);
+                            } else {
+                                their_team_bans.push(entry);
+                            }
+                        }
 
                         if actor == local_cell_id && !completed && action_type == "pick" {
                             my_pick_action_id = Some(action_id);
@@ -307,12 +335,13 @@ impl LcuClient {
 
                         if in_progress && !completed {
                             active_cells.push(actor);
+                            active_action_types.push((action_type.clone(), is_ally));
                             if actor == local_cell_id {
                                 current_action = Some(ChampSelectAction {
                                     id: action_id,
                                     actor_cell_id: actor,
                                     action_type,
-                                    champion_id: a["championId"].as_i64().unwrap_or(0),
+                                    champion_id: champ_id,
                                     completed,
                                     is_in_progress: in_progress,
                                 });
@@ -370,18 +399,69 @@ impl LcuClient {
         let my_team = parse_team(&val["myTeam"], true);
         let their_team = parse_team(&val["theirTeam"], false);
 
+        // Fallback to session.bans if actions didn't carry bans
+        if my_team_bans.is_empty() {
+            my_team_bans = val["bans"]["myTeamBans"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_i64())
+                        .filter(|&id| id > 0)
+                        .map(|id| BanEntry {
+                            champion_id: id,
+                            completed: true,
+                            is_local: false,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+        }
+        if their_team_bans.is_empty() {
+            their_team_bans = val["bans"]["theirTeamBans"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_i64())
+                        .filter(|&id| id > 0)
+                        .map(|id| BanEntry {
+                            champion_id: id,
+                            completed: true,
+                            is_local: false,
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+        }
+
         let bans = ChampSelectBans {
-            my_team_bans: val["bans"]["myTeamBans"]
-                .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_i64()).collect())
-                .unwrap_or_default(),
-            their_team_bans: val["bans"]["theirTeamBans"]
-                .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_i64()).collect())
-                .unwrap_or_default(),
+            my_team_bans,
+            their_team_bans,
         };
 
         let bench_enabled = val["benchEnabled"].as_bool().unwrap_or(false);
+
+        // Derive crystal-clear sub-phase for the mobile UI
+        let sub_phase = if bench_enabled {
+            "ARAM".to_string()
+        } else if phase == "PLANNING" {
+            "PLANNING".to_string()
+        } else if phase == "FINALIZATION" {
+            "FINALIZATION".to_string()
+        } else if let Some(ref act) = current_action {
+            if act.action_type == "ban" {
+                "BAN_YOUR_TURN".to_string()
+            } else {
+                "PICK_YOUR_TURN".to_string()
+            }
+        } else if active_action_types.iter().any(|(t, _)| t == "ban") {
+            "BAN_WAITING".to_string()
+        } else if active_action_types.iter().any(|(t, is_ally)| t == "pick" && *is_ally) {
+            "PICK_ALLY".to_string()
+        } else if active_action_types.iter().any(|(t, is_ally)| t == "pick" && !*is_ally) {
+            "PICK_ENEMY".to_string()
+        } else {
+            phase.clone()
+        };
         let rerolls_remaining = val["rerollsRemaining"].as_i64().unwrap_or(0);
         let mut bench_champion_ids: Vec<i64> = val["benchChampions"]
             .as_array()
@@ -424,7 +504,9 @@ impl LcuClient {
 
         Some(ChampSelectState {
             phase,
+            sub_phase,
             time_remaining_ms,
+            total_time_ms,
             local_player_cell_id: local_cell_id,
             my_team,
             their_team,

@@ -75,7 +75,7 @@ impl LcuClient {
         }
     }
 
-    pub async fn fetch_state(&self, auto_accept: bool) -> Option<AppState> {
+    pub async fn fetch_state(&self) -> Option<AppState> {
         let summoner_val = self.get_json("/lol-summoner/v1/current-summoner").await?;
         let summoner = SummonerInfo {
             display_name: summoner_val["gameName"]
@@ -122,17 +122,7 @@ impl LcuClient {
         };
 
         let ready_check = if matches!(phase, GamePhase::ReadyCheck) {
-            let rc = self.fetch_ready_check().await;
-            if auto_accept {
-                if let Some(ref r) = rc {
-                    if r.state == "InProgress" && r.player_response == "None" {
-                        let _ = self
-                            .send_json(reqwest::Method::POST, "/lol-matchmaking/v1/ready-check/accept", None)
-                            .await;
-                    }
-                }
-            }
-            rc
+            self.fetch_ready_check().await
         } else {
             None
         };
@@ -146,7 +136,6 @@ impl LcuClient {
         Some(AppState {
             mode: AppMode::Live,
             lcu_connected: true,
-            auto_accept,
             phase,
             summoner: Some(summoner),
             friends,
@@ -776,9 +765,7 @@ impl LcuClient {
                 .await?;
                 Ok(Some("Champion von der Bank getauscht!".into()))
             }
-            ClientCommand::SetAutoAccept { .. }
-            | ClientCommand::MockAdvance
-            | ClientCommand::MockReset => Ok(None),
+            ClientCommand::MockAdvance | ClientCommand::MockReset => Ok(None),
         }
     }
 }

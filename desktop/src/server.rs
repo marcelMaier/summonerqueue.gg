@@ -30,7 +30,6 @@ struct MobileAssets;
 pub struct SharedCore {
     pub state: RwLock<AppState>,
     pub mode: RwLock<AppMode>,
-    pub auto_accept: RwLock<bool>,
     pub token: RwLock<String>,
     pub server_bind_failed: RwLock<bool>,
     pub connected_clients: AtomicUsize,
@@ -45,12 +44,11 @@ impl SharedCore {
         Arc::new(Self {
             state: RwLock::new(AppState::default()),
             mode: RwLock::new(AppMode::Live),
-            auto_accept: RwLock::new(false),
             token: RwLock::new(token),
             server_bind_failed: RwLock::new(false),
             connected_clients: AtomicUsize::new(0),
             tx,
-            mock: RwLock::new(MockEngine::new(false)),
+            mock: RwLock::new(MockEngine::new()),
             lcu: RwLock::new(None),
         })
     }
@@ -59,19 +57,13 @@ impl SharedCore {
         *self.mode.write().await = new_mode;
         match new_mode {
             AppMode::Mock => {
-                let auto = *self.auto_accept.read().await;
-                let mut mock = self.mock.write().await;
-                mock.state.auto_accept = auto;
+                let mock = self.mock.read().await;
                 let st = mock.state.clone();
                 *self.state.write().await = st.clone();
                 let _ = self.tx.send(ServerMessage::StateSync { state: st });
             }
             AppMode::Live => {
-                let st = AppState {
-                    mode: AppMode::Live,
-                    auto_accept: *self.auto_accept.read().await,
-                    ..AppState::default()
-                };
+                let st = AppState::default();
                 *self.state.write().await = st.clone();
                 let _ = self.tx.send(ServerMessage::StateSync { state: st });
             }
@@ -79,10 +71,6 @@ impl SharedCore {
     }
 
     pub async fn handle_command(&self, cmd: ClientCommand) {
-        if let ClientCommand::SetAutoAccept { enabled } = cmd {
-            *self.auto_accept.write().await = enabled;
-        }
-
         let mode = *self.mode.read().await;
         match mode {
             AppMode::Mock => {
@@ -119,8 +107,7 @@ impl SharedCore {
                             });
                         }
                     }
-                    let auto = *self.auto_accept.read().await;
-                    if let Some(st) = lcu.fetch_state(auto).await {
+                    if let Some(st) = lcu.fetch_state().await {
                         *self.state.write().await = st.clone();
                         let _ = self.tx.send(ServerMessage::StateSync { state: st });
                     }

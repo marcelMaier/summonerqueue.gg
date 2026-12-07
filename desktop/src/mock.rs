@@ -10,12 +10,11 @@ pub struct MockEngine {
 }
 
 impl MockEngine {
-    pub fn new(auto_accept: bool) -> Self {
+    pub fn new() -> Self {
         Self {
             state: AppState {
                 mode: AppMode::Mock,
                 lcu_connected: true,
-                auto_accept,
                 phase: GamePhase::None,
                 summoner: Some(SummonerInfo {
                     display_name: "HextechTester".into(),
@@ -117,9 +116,6 @@ impl MockEngine {
             GamePhase::ReadyCheck => {
                 if let Some(ref mut rc) = self.state.ready_check {
                     rc.timer += 1.0;
-                    if self.state.auto_accept && rc.player_response == "None" {
-                        rc.player_response = "Accepted".into();
-                    }
                     if rc.player_response == "Accepted" && rc.timer >= 2.0 {
                         self.enter_champ_select();
                     } else if rc.timer >= 12.0 {
@@ -146,10 +142,6 @@ impl MockEngine {
 
     pub fn execute(&mut self, cmd: &ClientCommand) -> Option<String> {
         match cmd {
-            ClientCommand::SetAutoAccept { enabled } => {
-                self.state.auto_accept = *enabled;
-                None
-            }
             ClientCommand::CreateLobby { queue_id } => {
                 let aram = is_aram_queue(*queue_id);
                 self.state.phase = GamePhase::Lobby;
@@ -395,8 +387,7 @@ impl MockEngine {
                 None
             }
             ClientCommand::MockReset => {
-                let auto_accept = self.state.auto_accept;
-                *self = Self::new(auto_accept);
+                *self = Self::new();
                 Some("Mock zurückgesetzt".into())
             }
         }
@@ -434,8 +425,7 @@ impl MockEngine {
                 }
             }
             GamePhase::InProgress | GamePhase::EndOfGame => {
-                let auto_accept = self.state.auto_accept;
-                *self = Self::new(auto_accept);
+                *self = Self::new();
             }
         }
     }

@@ -282,7 +282,6 @@ fn main() -> eframe::Result<()> {
                         }
                     }
                     AppMode::Live => {
-                        let auto = *bg_core.auto_accept.read().await;
                         let current_lcu = bg_core.lcu.read().await.clone();
                         let client = match current_lcu {
                             Some(c) => Some(c),
@@ -296,7 +295,7 @@ fn main() -> eframe::Result<()> {
                         };
 
                         if let Some(c) = client {
-                            if let Some(new_state) = c.fetch_state(auto).await {
+                            if let Some(new_state) = c.fetch_state().await {
                                 let prev_json =
                                     serde_json::to_string(&*bg_core.state.read().await).ok();
                                 let next_json = serde_json::to_string(&new_state).ok();
@@ -308,11 +307,7 @@ fn main() -> eframe::Result<()> {
                                 }
                             } else {
                                 *bg_core.lcu.write().await = None;
-                                let disconnected = AppState {
-                                    mode: AppMode::Live,
-                                    auto_accept: auto,
-                                    ..AppState::default()
-                                };
+                                let disconnected = AppState::default();
                                 *bg_core.state.write().await = disconnected.clone();
                                 let _ = bg_core.tx.send(ServerMessage::StateSync {
                                     state: disconnected,

@@ -555,26 +555,6 @@ impl eframe::App for SummonerQueueApp {
                                     }
 
                                     ui.add_space(6.0);
-                                    let mut auto_acc = state.auto_accept;
-                                    if ui
-                                        .checkbox(
-                                            &mut auto_acc,
-                                            RichText::new(s.auto_accept)
-                                                .size(12.0)
-                                                .color(GOLD_BRIGHT),
-                                        )
-                                        .changed()
-                                    {
-                                        let core = self.core.clone();
-                                        self.rt.spawn(async move {
-                                            core.handle_command(ClientCommand::SetAutoAccept {
-                                                enabled: auto_acc,
-                                            })
-                                            .await;
-                                        });
-                                    }
-
-                                    ui.add_space(6.0);
                                     ui.horizontal(|ui| {
                                         let mut auto_upd =
                                             self.app_config.lock().unwrap().auto_check_updates;

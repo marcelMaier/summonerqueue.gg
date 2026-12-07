@@ -21,7 +21,6 @@ Wird sofort nach dem Verbinden sowie bei jeder Zustandsänderung (LCU-Event oder
   "state": {
     "mode": "live",
     "lcuConnected": true,
-    "autoAccept": false,
     "phase": "Lobby",
     "summoner": {
       "displayName": "Player",
@@ -56,8 +55,7 @@ Kurzfristige Rückmeldung für die Mobile-UI (z. B. Fehler oder Bestätigung).
 
 | `type` | Felder | Beschreibung |
 | :--- | :--- | :--- |
-| `set_auto_accept` | `enabled: boolean` | Auto-Accept umschalten |
-| `create_lobby` | `queueId: number` | Lobby erstellen (`400` Draft, `420` Solo/Duo, `440` Flex) |
+| `create_lobby` | `queueId: number` | Lobby erstellen (`400` Draft, `420` Solo/Duo, `440` Flex, `450` ARAM, `2400` ARAM: Mayhem) |
 | `leave_lobby` | – | Aktuelle Lobby verlassen |
 | `set_positions` | `firstPreference: string`, `secondPreference: string` | Rollen setzen (`TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY`, `FILL`) |
 | `invite_friend` | `puuid: string`, `gameName: string` | Freund in die Lobby einladen |

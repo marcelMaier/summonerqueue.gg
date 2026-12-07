@@ -42,7 +42,8 @@ export interface MobileStrings {
   matchRunningDesc: string;
   settings: string;
   language: string;
-  autoAccept: string;
+  keepAwake: string;
+  keepAwakeActive: string;
   disconnectPin: string;
   chooseMode: string;
   createLobby: string;
@@ -111,7 +112,8 @@ const DICT: Record<Lang, MobileStrings> = {
     matchRunningDesc: "Good luck on the Rift! Come back here after the game to queue again.",
     settings: "Settings",
     language: "Language",
-    autoAccept: "Auto-Accept Ready Check",
+    keepAwake: "Keep screen awake (Wake Lock)",
+    keepAwakeActive: "Screen stays awake",
     disconnectPin: "Disconnect / Change PIN",
     chooseMode: "Choose Game Mode",
     createLobby: "CREATE LOBBY",
@@ -178,7 +180,8 @@ const DICT: Record<Lang, MobileStrings> = {
     matchRunningDesc: "Viel Erfolg in der Kluft! Nach dem Spiel kannst du hier direkt die nächste Queue starten.",
     settings: "Einstellungen",
     language: "Sprache",
-    autoAccept: "Auto-Accept (Ready Check)",
+    keepAwake: "Bildschirm wach halten (Wake Lock)",
+    keepAwakeActive: "Bildschirm bleibt an",
     disconnectPin: "Trennen / PIN ändern",
     chooseMode: "Spielmodus wählen",
     createLobby: "LOBBY ERSTELLEN",
@@ -245,7 +248,8 @@ const DICT: Record<Lang, MobileStrings> = {
     matchRunningDesc: "Bonne chance dans la Faille ! Revenez ici après la partie pour relancer.",
     settings: "Paramètres",
     language: "Langue",
-    autoAccept: "Accepter automatiquement",
+    keepAwake: "Garder l'écran allumé (Wake Lock)",
+    keepAwakeActive: "Écran maintenu allumé",
     disconnectPin: "Déconnecter / Changer de PIN",
     chooseMode: "Choisir un mode",
     createLobby: "CRÉER UN SALON",
@@ -312,7 +316,8 @@ const DICT: Record<Lang, MobileStrings> = {
     matchRunningDesc: "¡Buena suerte en la Grieta! Vuelve aquí tras la partida para buscar otra cola.",
     settings: "Ajustes",
     language: "Idioma",
-    autoAccept: "Aceptar partida automáticamente",
+    keepAwake: "Mantener pantalla activa (Wake Lock)",
+    keepAwakeActive: "Pantalla activa",
     disconnectPin: "Desconectar / Cambiar PIN",
     chooseMode: "Elegir modo",
     createLobby: "CREAR SALA",

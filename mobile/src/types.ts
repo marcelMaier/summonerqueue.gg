@@ -130,7 +130,6 @@ export interface RunePage {
 export interface AppState {
   mode: AppMode;
   lcuConnected: boolean;
-  autoAccept: boolean;
   phase: GamePhase;
   summoner: SummonerInfo | null;
   friends: FriendInfo[];
@@ -146,7 +145,6 @@ export type ServerMessage =
   | { type: "toast"; level: "info" | "success" | "error"; message: string };
 
 export type ClientCommand =
-  | { type: "set_auto_accept"; enabled: boolean }
   | { type: "create_lobby"; queueId: number }
   | { type: "leave_lobby" }
   | { type: "set_positions"; firstPreference: string; secondPreference: string }

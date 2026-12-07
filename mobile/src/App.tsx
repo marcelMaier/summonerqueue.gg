@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { FastForward, LogOut, Radio, RotateCcw, Settings, Sparkles, Wifi, WifiOff, X } from "lucide-react";
+import { FastForward, LogOut, Radio, RotateCcw, Settings, Sparkles, Sun, Wifi, WifiOff, X } from "lucide-react";
 import { useSocket } from "./api/useSocket";
+import { useWakeLock } from "./api/useWakeLock";
 import { ChampSelectView } from "./components/ChampSelectView";
 import { LobbyView } from "./components/LobbyView";
 import { ModeSelectView } from "./components/ModeSelectView";
@@ -33,6 +34,18 @@ export function App() {
   const [champions, setChampions] = useState<ChampionEntry[]>(FALLBACK_CHAMPIONS);
   const [runeIcons, setRuneIcons] = useState<Record<number, RuneIconEntry>>({});
   const [showSettings, setShowSettings] = useState(false);
+  const [wakeLockEnabled, setWakeLockEnabled] = useState<boolean>(
+    () => localStorage.getItem("summonerqueue_wakelock") !== "0"
+  );
+  const wakeLock = useWakeLock(wakeLockEnabled && connected);
+
+  const toggleWakeLock = () => {
+    setWakeLockEnabled((prev) => {
+      const next = !prev;
+      localStorage.setItem("summonerqueue_wakelock", next ? "1" : "0");
+      return next;
+    });
+  };
 
   const handleChangeLang = (next: Lang) => {
     setLangState(next);
@@ -99,6 +112,14 @@ export function App() {
                   <WifiOff className="h-3 w-3 text-[#D13639]" />
                 )}
                 <span>{connected ? strings.connected : strings.reconnecting}</span>
+                {wakeLock.active && (
+                  <span
+                    title={strings.keepAwakeActive}
+                    className="ml-1 inline-flex items-center text-[#C8AA6E]"
+                  >
+                    <Sun className="h-3 w-3" />
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -166,18 +187,19 @@ export function App() {
             </div>
 
             <div className="flex items-center justify-between border-t border-[#785A28]/40 pt-3">
-              <span className="text-sm text-[#F0E6D2]">{strings.autoAccept}</span>
+              <div className="flex items-center gap-2">
+                <Sun className="h-4 w-4 text-[#C8AA6E]" />
+                <span className="text-sm text-[#F0E6D2]">{strings.keepAwake}</span>
+              </div>
               <button
-                onClick={() =>
-                  send({ type: "set_auto_accept", enabled: !(state?.autoAccept ?? false) })
-                }
+                onClick={toggleWakeLock}
                 className={`rounded border px-3 py-1 text-xs font-bold uppercase ${
-                  state?.autoAccept
+                  wakeLockEnabled
                     ? "border-[#0AC8B9] bg-[#0AC8B9]/20 text-[#0AC8B9]"
                     : "border-[#785A28]/60 bg-[#010A13] text-[#A09B8C]"
                 }`}
               >
-                {state?.autoAccept ? "ON" : "OFF"}
+                {wakeLockEnabled ? "ON" : "OFF"}
               </button>
             </div>
 

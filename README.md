@@ -48,7 +48,7 @@ Many League of Legends mobile companion apps put daily limits or paywalls on fea
 
 * **Supported Queues:** Normal Draft Pick (`400`), Ranked Solo/Duo (`420`), Ranked Flex (`440`), **ARAM (`450`)**, and **ARAM: Mayhem (`2400`)**
 * **Lobby:** Create lobby, select primary & secondary roles (with official Riot role icons & clean Fill handling), invite online friends, start/cancel matchmaking
-* **Ready Check:** Accept or decline with live countdown + optional **Auto-Accept**
+* **Ready Check:** Manually accept or decline with live countdown + **Screen Wake Lock** so your phone screen stays awake while waiting
 * **Champion Select (Draft & ARAM):** Ally & enemy picks/bans, live timer, champion search with Data Dragon icons, hover/ban/lock-in, **ARAM Bench Swap & Rerolls**, summoner spells (incl. Mark/Snowball), **Riot Client Recommended Rune Pages**, and saved rune pages with official rune icons
 
 ---
@@ -87,6 +87,16 @@ cd desktop
 cargo run               # Debug mode (with console logs)
 cargo build --release   # Optimized portable .exe (no console window)
 ```
+
+---
+
+## Disclaimer & Riot Games Terms of Service
+
+> **Use at your own risk.** SummonerQueue communicates locally with the League Client Update (LCU) API on your own PC — the same local interface used by other pre-game companion tools — and **never touches game memory or anything in-game**.
+>
+> **No automation:** Every single action (accepting ready checks, banning, picking, swapping spells/runes) requires a **manual 1:1 tap** from you on your phone. There is intentionally no Auto-Accept, Auto-Ban, or Auto-Pick.
+>
+> However, the LCU API is not officially documented or endorsed by Riot Games, so please use SummonerQueue at your own discretion.
 
 ---
 

@@ -167,7 +167,6 @@ pub struct RunePage {
 pub struct AppState {
     pub mode: AppMode,
     pub lcu_connected: bool,
-    pub auto_accept: bool,
     pub phase: GamePhase,
     pub summoner: Option<SummonerInfo>,
     pub friends: Vec<FriendInfo>,
@@ -183,7 +182,6 @@ impl Default for AppState {
         Self {
             mode: AppMode::Live,
             lcu_connected: false,
-            auto_accept: false,
             phase: GamePhase::Disconnected,
             summoner: None,
             friends: Vec::new(),
@@ -206,9 +204,6 @@ pub enum ServerMessage {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum ClientCommand {
-    SetAutoAccept {
-        enabled: bool,
-    },
     CreateLobby {
         #[serde(rename = "queueId")]
         queue_id: i64,
